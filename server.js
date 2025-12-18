@@ -19,9 +19,37 @@ app.set('view engine','ejs');
 app.use(express.static('public'));
 // Middleware to handle HTTP post requests
 app.use(express.urlencoded({extended: true}));
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+let sessionSecret = process.env.SESSION_SECRET;
+if (!sessionSecret || sessionSecret === '0cfbc1d372a19124857c1c45e43e8174fbd15dc118ccdce386e781e7cbffaf1014ed76578791fccbb12a15384fbc376809f4bfd3e08ae4521e1265e8451cdfa7') {
+  // Generate a secure random secret and persist to .env for developer convenience
+  sessionSecret = crypto.randomBytes(64).toString('hex');
+  console.warn('⚠️ SESSION_SECRET was missing or placeholder; generated a new secret for development and writing it to .env. Replace it with a secure value in production.');
+  try {
+    const envPath = path.join(__dirname, '.env');
+    let envContent = '';
+    if (fs.existsSync(envPath)) {
+      envContent = fs.readFileSync(envPath, 'utf8');
+      if (/^SESSION_SECRET=/m.test(envContent)) {
+        envContent = envContent.replace(/^SESSION_SECRET=.*$/m, `SESSION_SECRET=${sessionSecret}`);
+      } else {
+        if (envContent.length && !envContent.endsWith('\n')) envContent += '\n';
+        envContent += `SESSION_SECRET=${sessionSecret}\n`;
+      }
+    } else {
+      envContent = `SESSION_SECRET=${sessionSecret}\n`;
+    }
+    fs.writeFileSync(envPath, envContent, {encoding:'utf8'});
+    console.log('Wrote new SESSION_SECRET to .env');
+  } catch (e) {
+    console.error('Failed to write SESSION_SECRET to .env:', e);
+  }
+}
 app.use(
   session({
-    secret: process.env.SESSION_SECRET,
+    secret: sessionSecret,
     resave: false,
     saveUninitialized: false,
     store: MongoStore.create({
@@ -836,7 +864,15 @@ app.get("/health", (req, res) => {
     res.status(200).send("Server is running");
 });
 
-app.listen(
-    process.env.PORT || 3000, 
-    console.log("Server started")
-);
+const port = process.env.PORT || 3000;
+const server = app.listen(port, () => {
+  console.log(`Server started on port ${port}`);
+});
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`Port ${port} is already in use.`);
+    process.exit(1);
+  } else {
+    console.error('Server error:', err);
+  }
+});
