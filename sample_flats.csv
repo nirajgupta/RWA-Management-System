@@ -1,0 +1,10 @@
+towernumber,flatnumber,flattype,floornumber,area,ownername,ownercontact,tenantname,tenantcontact,status,monthlyrent,maintenancecharges,parkingslot,notes
+1,101,1BHK,1,650,John Doe,9876543210,,,owner,0,1500,P-101,Corner flat with good ventilation
+1,102,2BHK,1,850,Jane Smith,9876543211,,,owner,0,2000,P-102,Balcony facing garden
+1,201,2BHK,2,900,Mike Johnson,9876543212,,,tenant,25000,2000,P-201,Recently renovated
+1,202,3BHK,2,1200,Sarah Wilson,9876543213,,,owner,0,2500,P-202,Premium flat
+2,101,2BHK,1,800,David Brown,9876543214,,,owner,0,1800,P-301,Good lighting
+2,102,3BHK,1,1100,Lisa Davis,9876543215,Tom Davis,9876543216,tenant,28000,2200,P-302,Furnished apartment
+2,201,3BHK,2,1150,Chris Miller,9876543217,,,owner,0,2300,P-401,Spacious living room
+3,101,4BHK,1,1500,Emma Garcia,9876543218,,,owner,0,3000,P-501,Luxury apartment
+3,102,5BHK,1,2000,Oliver Martinez,9876543219,,,owner,0,4000,P-502,Penthouse with terrace

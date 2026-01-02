@@ -2,12 +2,15 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const dotenv = require('dotenv')
 const _ = require('lodash');
+const csv = require('csv-parser');
+const multer = require('multer');
 const session = require('express-session');
 const passport = require('passport');
 const MongoStore = require('connect-mongo');
 const user_collection = require("./models/userModel");
 const society_collection = require("./models/societyModel");
 const visit_collection = require("./models/visitModel");
+const flat_collection = require("./models/flatModel");
 const db = require(__dirname+'/config/db');
 const date = require(__dirname+'/date/date');
 
@@ -67,6 +70,20 @@ app.use(
 );
 app.use(passport.initialize());
 app.use(passport.session());
+
+// Configure multer for file uploads
+const upload = multer({ 
+  dest: 'uploads/',
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype === 'text/csv' || file.originalname.endsWith('.csv')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only CSV files are allowed'), false);
+    }
+  }
+});
+
 db.connectDB()
 
 app.get("/", async (req,res) => {
@@ -120,9 +137,9 @@ app.get("/register", (req,res) => {
 	res.render("register");
 });
 
-app.get("/home", (req,res) => {
+app.get("/home", (req,res) => { console.log('i m inside home');
 	if(req.isAuthenticated()){
-		// Conditionally render home as per user validation status
+		// Conditionally render home as3ec2cQ @rCDQA per user validation status
 		if(req.user.validation=='approved'){
 			res.render("home");
 		} else if(req.user.validation=='applied') {
@@ -449,6 +466,224 @@ app.get("/profile", (req,res) => {
                 console.error(err);
                 res.status(500).send("Server error");
             });
+    } else {
+        res.redirect("/login");
+    }
+})
+
+// Flats Management Routes
+app.get("/flats", async (req,res) => {
+    if(req.isAuthenticated() && req.user.validation=='approved'){
+        try {
+            const userSocietyName = req.user.societyName;
+            const flats = await flat_collection.Flat.find({ societyName: userSocietyName }).sort({ towerNumber: 1, flatNumber: 1 });
+            
+            // Group flats by tower for better organization
+            const towers = {};
+            flats.forEach(flat => {
+                if (!towers[flat.towerNumber]) {
+                    towers[flat.towerNumber] = [];
+                }
+                towers[flat.towerNumber].push(flat);
+            });
+            
+            res.render("flats", { 
+                flats: flats,
+                towers: towers,
+                isAdmin: req.user.isAdmin
+            });
+        } catch(err) {
+            console.error(err);
+            res.status(500).send("Server error");
+        }
+    } else {
+        res.redirect("/login");
+    }
+})
+
+app.get("/addFlat", (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        res.render("addFlat", { isAdmin: req.user.isAdmin });
+    } else {
+        res.redirect("/login");
+    }
+})
+
+app.get("/editFlat/:id", async (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        try {
+            const flat = await flat_collection.Flat.findById(req.params.id);
+            if(flat && flat.societyName === req.user.societyName){
+                res.render("editFlat", { flat: flat, isAdmin: req.user.isAdmin });
+            } else {
+                console.log(`Flat not found or access denied for ID: ${req.params.id}`);
+                res.redirect("/flats");
+            }
+        } catch(err) {
+            console.error(`Error in editFlat route: ${err.message}`);
+            res.status(500).send("Server error");
+        }
+    } else {
+        res.redirect("/login");
+    }
+})
+
+app.post("/addFlat", async (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        try {
+            const flatData = {
+                societyName: req.user.societyName,
+                towerNumber: req.body.towerNumber,
+                flatNumber: req.body.flatNumber,
+                flatType: req.body.flatType,
+                floorNumber: req.body.floorNumber,
+                area: parseFloat(req.body.area),
+                ownerName: req.body.ownerName,
+                ownerContact: req.body.ownerContact,
+                tenantName: req.body.tenantName,
+                tenantContact: req.body.tenantContact,
+                status: req.body.status,
+                monthlyRent: parseFloat(req.body.monthlyRent) || 0,
+                maintenanceCharges: parseFloat(req.body.maintenanceCharges) || 0,
+                amenities: req.body.amenities ? req.body.amenities.split(',').map(a => a.trim()) : [],
+                parkingSlot: req.body.parkingSlot,
+                notes: req.body.notes
+            };
+            
+            const flat = new flat_collection.Flat(flatData);
+            await flat.save();
+            res.redirect("/flats");
+        } catch(err) {
+            console.error(err);
+            res.status(500).send("Server error");
+        }
+    } else {
+        res.redirect("/login");
+    }
+})
+
+app.post("/editFlat/:id", async (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        try {
+            const flatData = {
+                towerNumber: req.body.towerNumber,
+                flatNumber: req.body.flatNumber,
+                flatType: req.body.flatType,
+                floorNumber: req.body.floorNumber,
+                area: parseFloat(req.body.area),
+                ownerName: req.body.ownerName,
+                ownerContact: req.body.ownerContact,
+                tenantName: req.body.tenantName,
+                tenantContact: req.body.tenantContact,
+                status: req.body.status,
+                monthlyRent: parseFloat(req.body.monthlyRent) || 0,
+                maintenanceCharges: parseFloat(req.body.maintenanceCharges) || 0,
+                amenities: req.body.amenities ? req.body.amenities.split(',').map(a => a.trim()) : [],
+                parkingSlot: req.body.parkingSlot,
+                notes: req.body.notes
+            };
+            
+            await flat_collection.Flat.findOneAndUpdate(
+                { _id: req.params.id, societyName: req.user.societyName },
+                flatData
+            );
+            res.redirect("/flats");
+        } catch(err) {
+            console.error(err);
+            res.status(500).send("Server error");
+        }
+    } else {
+        res.redirect("/login");
+    }
+})
+
+app.post("/deleteFlat/:id", async (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        try {
+            const result = await flat_collection.Flat.findOneAndDelete({
+                _id: req.params.id,
+                societyName: req.user.societyName
+            });
+            if(result) {
+                console.log(`Flat deleted successfully: ${req.params.id}`);
+            } else {
+                console.log(`Flat not found or access denied for deletion: ${req.params.id}`);
+            }
+            res.redirect("/flats");
+        } catch(err) {
+            console.error(`Error in deleteFlat route: ${err.message}`);
+            res.status(500).send("Server error");
+        }
+    } else {
+        res.redirect("/login");
+    }
+})
+
+// CSV Import for Flats
+app.post("/importFlats", upload.single('csvFile'), async (req,res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        if(!req.file){
+            return res.redirect("/flats");
+        }
+        
+        try {
+            const results = [];
+            const fs = require('fs');
+            const path = require('path');
+            
+            // Read and parse CSV file
+            const csvData = fs.readFileSync(req.file.path, 'utf8');
+            const lines = csvData.split('\n').filter(line => line.trim());
+            
+            // Parse header
+            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+            
+            // Process each data row
+            for(let i = 1; i < lines.length; i++){
+                const values = lines[i].split(',');
+                if(values.length >= headers.length){
+                    const flatData = {};
+                    headers.forEach((header, index) => {
+                        flatData[header] = values[index] ? values[index].trim() : '';
+                    });
+                    
+                    // Validate required fields
+                    if(flatData.towernumber && flatData.flatnumber && flatData.flattype && flatData.floornumber && flatData.area){
+                        const flat = new flat_collection.Flat({
+                            societyName: req.user.societyName,
+                            towerNumber: flatData.towernumber,
+                            flatNumber: flatData.flatnumber,
+                            flatType: flatData.flattype.toUpperCase(),
+                            floorNumber: flatData.floornumber,
+                            area: parseFloat(flatData.area),
+                            ownerName: flatData.ownername || '',
+                            ownerContact: flatData.ownercontact || '',
+                            tenantName: flatData.tenantname || '',
+                            tenantContact: flatData.tenantcontact || '',
+                            status: flatData.status || 'vacant',
+                            monthlyRent: parseFloat(flatData.monthlyrent) || 0,
+                            maintenanceCharges: parseFloat(flatData.maintenancecharges) || 0,
+                            parkingSlot: flatData.parkingslot || '',
+                            notes: flatData.notes || ''
+                        });
+                        
+                        try {
+                            await flat.save();
+                        } catch(saveErr) {
+                            console.log(`Skipping duplicate flat: ${flatData.flatnumber} in tower ${flatData.towernumber}`);
+                        }
+                    }
+                }
+            }
+            
+            // Clean up uploaded file
+            fs.unlinkSync(req.file.path);
+            
+            res.redirect("/flats");
+        } catch(err) {
+            console.error(err);
+            res.status(500).send("Server error");
+        }
     } else {
         res.redirect("/login");
     }
@@ -862,6 +1097,21 @@ app.post("/login", passport.authenticate("local", {
 
 app.get("/health", (req, res) => {
     res.status(200).send("Server is running");
+});
+
+// Catch-all route for undefined routes
+app.use((req, res) => {
+    console.log(`404 - Route not found: ${req.method} ${req.url}`);
+    res.status(404).send(`
+        <html>
+        <head><title>404 - Page Not Found</title></head>
+        <body>
+            <h1>404 - Page Not Found</h1>
+            <p>The requested URL <code>${req.method} ${req.url}</code> was not found on this server.</p>
+            <p><a href="/">Go to Home</a> | <a href="/flats">Go to Flats</a></p>
+        </body>
+        </html>
+    `);
 });
 
 const port = process.env.PORT || 3000;

@@ -1,0 +1,13 @@
+towernumber,flatnumber,flattype,floornumber,area,ownername,ownercontact,tenantname,tenantcontact,status,monthlyrent,maintenancecharges,parkingslot,notes
+1,101,1BHK,1,650,John Doe,9876543210,,,owner,0,1500,P-101,Corner flat with good ventilation
+1,102,2BHK,1,850,Jane Smith,9876543211,,,owner,0,2000,P-102,Balcony facing garden
+1,201,2BHK,2,900,Mike Johnson,9876543212,,,tenant,25000,2000,P-201,Recently renovated
+2,101,2BHK,1,800,David Brown,9876543214,,,owner,0,1800,P-301,Good lighting
+2,102,3BHK,1,1100,Lisa Davis,9876543215,Tom Davis,9876543216,tenant,28000,2200,P-302,Furnished apartment
+3,101,4BHK,1,1500,Emma Garcia,9876543218,,,owner,0,3000,P-501,Luxury apartment
+5,201,3BHK,2,1200,Chris Anderson,9876543220,,,owner,0,2800,P-521,Mid-rise tower
+10,101,2BHK,1,900,Robert Taylor,9876543225,,,owner,0,2200,P-1001,High-rise tower
+25,501,3BHK,5,1400,Amanda White,9876543230,,,owner,0,3200,P-2501,Tower 25 penthouse
+50,801,4BHK,8,1800,Michael Johnson,9876543240,,,owner,0,3800,P-5001,Mid-tier tower
+75,1201,5BHK,12,2200,Jennifer Brown,9876543250,,,owner,0,4500,P-7501,Premium high-rise
+100,1501,3BHK,15,1600,James Wilson,9876543260,,,owner,0,4000,P-10001,Top-tier tower with city view

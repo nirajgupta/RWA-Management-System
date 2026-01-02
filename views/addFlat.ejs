@@ -1,0 +1,208 @@
+<%- include('partials/headerForm') %>
+
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa fa-plus"></i> Add New Flat</h2>
+        <a href="/flats" class="btn btn-default">
+            <i class="fa fa-arrow-left"></i> Back to Flats
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8 col-md-offset-2">
+            <div class="panel panel-default">
+                <div class="panel-heading">
+                    <h3 class="panel-title">Flat Information</h3>
+                </div>
+                <div class="panel-body">
+                    <form action="/addFlat" method="post" id="addFlatForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="towerNumber">Tower/Block Number *</label>
+                                    <select class="form-control" id="towerNumber" name="towerNumber" required>
+                                        <option value="">Select Tower</option>
+                                        <% for(let i = 1; i <= 100; i++) { %>
+                                            <option value="<%= i %>">Tower/Block <%= i %></option>
+                                        <% } %>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="flatNumber">Flat Number *</label>
+                                    <input type="text" class="form-control" id="flatNumber" name="flatNumber" 
+                                           placeholder="e.g., 101, A-201, B-305" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="flatType">Flat Type *</label>
+                                    <select class="form-control" id="flatType" name="flatType" required>
+                                        <option value="">Select Type</option>
+                                        <option value="1BHK">1BHK</option>
+                                        <option value="2BHK">2BHK</option>
+                                        <option value="3BHK">3BHK</option>
+                                        <option value="4BHK">4BHK</option>
+                                        <option value="5BHK">5BHK</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="floorNumber">Floor Number *</label>
+                                    <input type="text" class="form-control" id="floorNumber" name="floorNumber" 
+                                           placeholder="e.g., 1, 2, 3, Ground" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="area">Area (sq ft) *</label>
+                                    <input type="number" class="form-control" id="area" name="area" 
+                                           placeholder="e.g., 1200" min="1" step="0.01" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="status">Status</label>
+                                    <select class="form-control" id="status" name="status">
+                                        <option value="vacant">Vacant</option>
+                                        <option value="owner">Owner</option>
+                                        <option value="tenant">Tenant</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h4>Owner Information</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="ownerName">Owner Name</label>
+                                    <input type="text" class="form-control" id="ownerName" name="ownerName" 
+                                           placeholder="Owner's full name">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="ownerContact">Owner Contact</label>
+                                    <input type="tel" class="form-control" id="ownerContact" name="ownerContact" 
+                                           placeholder="Phone number">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h4>Tenant Information</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="tenantName">Tenant Name</label>
+                                    <input type="text" class="form-control" id="tenantName" name="tenantName" 
+                                           placeholder="Tenant's full name">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="tenantContact">Tenant Contact</label>
+                                    <input type="tel" class="form-control" id="tenantContact" name="tenantContact" 
+                                           placeholder="Phone number">
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+                        <h4>Financial Information</h4>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="monthlyRent">Monthly Rent (₹)</label>
+                                    <input type="number" class="form-control" id="monthlyRent" name="monthlyRent" 
+                                           placeholder="0" min="0" step="0.01">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="maintenanceCharges">Maintenance Charges (₹)</label>
+                                    <input type="number" class="form-control" id="maintenanceCharges" name="maintenanceCharges" 
+                                           placeholder="0" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="parkingSlot">Parking Slot</label>
+                                    <input type="text" class="form-control" id="parkingSlot" name="parkingSlot" 
+                                           placeholder="e.g., P-101, Basement-1">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="amenities">Amenities</label>
+                                    <input type="text" class="form-control" id="amenities" name="amenities" 
+                                           placeholder="Separate multiple amenities with commas">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="notes">Notes</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="3" 
+                                      placeholder="Additional notes about the flat"></textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fa fa-save"></i> Add Flat
+                            </button>
+                            <a href="/flats" class="btn btn-default btn-lg">
+                                <i class="fa fa-times"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('status').addEventListener('change', function() {
+    const status = this.value;
+    const ownerFields = document.getElementById('ownerName').closest('.row');
+    const tenantFields = document.getElementById('tenantName').closest('.row');
+    
+    if(status === 'owner') {
+        ownerFields.style.opacity = '1';
+        tenantFields.style.opacity = '0.5';
+        document.getElementById('tenantName').value = '';
+        document.getElementById('tenantContact').value = '';
+    } else if(status === 'tenant') {
+        ownerFields.style.opacity = '0.5';
+        tenantFields.style.opacity = '1';
+        document.getElementById('ownerName').value = '';
+        document.getElementById('ownerContact').value = '';
+    } else {
+        ownerFields.style.opacity = '0.5';
+        tenantFields.style.opacity = '0.5';
+        document.getElementById('ownerName').value = '';
+        document.getElementById('ownerContact').value = '';
+        document.getElementById('tenantName').value = '';
+        document.getElementById('tenantContact').value = '';
+    }
+});
+
+// Initialize form
+document.getElementById('status').dispatchEvent(new Event('change'));
+</script>
+
+<%- include('partials/footer') %>
