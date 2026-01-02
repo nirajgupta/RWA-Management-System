@@ -1,27 +1,43 @@
 <%- include('partials/header') %>
 
 <div class="container">
-    <div class="page-header">
-        <h2>Flats Management</h2>
-        <% if(isAdmin) { %>
-            <div class="row">
-                <div class="col-md-6">
-                    <a href="/addFlat" class="btn btn-primary">
-                        <i class="fa fa-plus"></i> Add New Flat
-                    </a>
-                </div>
-                <div class="col-md-6">
-                    <form action="/importFlats" method="post" enctype="multipart/form-data" class="form-inline pull-right">
-                        <div class="form-group">
-                            <input type="file" name="csvFile" accept=".csv" required class="form-control">
+    <div class="row">
+        <div class="col-sm-12 col-md-10 col-lg-10 center" style="max-width: 900px; float: initial;">
+            <div class="card card-profile my-4">
+                <div class="card-body" style="padding:2%; margin:1% 0;">
+                    <h2 style="background-color:rgb(51, 51, 51); padding:10px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
+                        Flats Management
+                    </h2>
+                    <div class="row" style="margin-top:15px;">
+                        <div class="col-md-6">
+                            <% if(isAdmin) { %>
+                                <a href="/addFlat" class="btn btn-primary">
+                                    <i class="fa fa-plus"></i> Add New Flat
+                                </a>
+                            <% } %>
                         </div>
-                        <button type="submit" class="btn btn-success">
-                            <i class="fa fa-upload"></i> Import CSV
-                        </button>
-                    </form>
+                        <div class="col-md-6 text-right">
+                            <% if(isAdmin) { %>
+                                <form action="/importFlats" method="post" enctype="multipart/form-data" class="form-inline" style="display:inline-block;">
+                                    <div class="form-group">
+                                        <input type="file" name="csvFile" accept=".csv" required class="form-control">
+                                    </div>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa fa-upload"></i> Import CSV
+                                    </button>
+                                </form>
+                                <a href="/sample_flats.csv" class="btn btn-default" style="margin-left:5px;">
+                                    <i class="fa fa-download"></i> Sample CSV
+                                </a>
+                                <a href="/sample_flats_extended.csv" class="btn btn-default" style="margin-left:5px;">
+                                    <i class="fa fa-download"></i> Extended Sample
+                                </a>
+                            <% } %>
+                        </div>
+                    </div>
                 </div>
             </div>
-        <% } %>
+        </div>
     </div>
 
     <% if(isAdmin) { %>
@@ -31,6 +47,10 @@
         <code>towernumber, flatnumber, flattype, floornumber, area, ownername, ownercontact, tenantname, tenantcontact, status, monthlyrent, maintenancecharges, parkingslot, notes</code>
         <br><br>
         <p><strong>Note:</strong> Only towernumber, flatnumber, flattype, floornumber, and area are required fields. Tower numbers must be between 1 and 100.</p>
+        <p>
+            <a href="/sample_flats.csv" class="btn btn-sm btn-default"><i class="fa fa-download"></i> Download sample CSV</a>
+            <a href="/sample_flats_extended.csv" class="btn btn-sm btn-default" style="margin-left:8px;"><i class="fa fa-download"></i> Extended sample</a>
+        </p>
     </div>
     <% } %>
 

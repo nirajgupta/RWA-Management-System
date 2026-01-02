@@ -1,172 +1,127 @@
-<%- include('partials/headerForm') %>
+<%- include('partials/header') %>
 
 <div class="container">
-    <div class="page-header">
-        <h2><i class="fa fa-plus"></i> Add New Flat</h2>
-        <a href="/flats" class="btn btn-default">
-            <i class="fa fa-arrow-left"></i> Back to Flats
-        </a>
-    </div>
-
     <div class="row">
-        <div class="col-md-8 col-md-offset-2">
-            <div class="panel panel-default">
-                <div class="panel-heading">
-                    <h3 class="panel-title">Flat Information</h3>
-                </div>
-                <div class="panel-body">
-                    <form action="/addFlat" method="post" id="addFlatForm">
-                        <div class="row">
-                            <div class="col-md-6">
+        <div class="col-sm-12 col-md-9 col-lg-10 center" style="max-width: 600px; float: initial;">
+            <div class="card card-profile my-6">
+                <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
+                    <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
+                        <i class="fa fa-plus"></i> Add New Flat
+                    </h2>
+                    <a href="/flats" class="btn btn-default" style="margin-top:10px;">
+                        <i class="fa fa-arrow-left"></i> Back to Flats
+                    </a>
+
+                    <% if(error){ %>
+                    <div class="alert alert-danger" style="margin-top:12px;"> <i class="fa fa-exclamation-triangle"></i> <%= error %></div>
+                    <% } %>
+
+                    <form action="/addFlat" method="post" id="addFlatForm" style="margin-top:12px;">
+                        <div class="row" style="margin: 1%;">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="towerNumber">Tower/Block Number *</label>
+                                    <label for="towerNumber"><b>Tower/Block Number *</b></label>
                                     <select class="form-control" id="towerNumber" name="towerNumber" required>
                                         <option value="">Select Tower</option>
                                         <% for(let i = 1; i <= 100; i++) { %>
-                                            <option value="<%= i %>">Tower/Block <%= i %></option>
+                                            <option value="<%= i %>" <%= (formData && formData.towerNumber===i.toString()) ? 'selected' : '' %>>Tower/Block <%= i %></option>
                                         <% } %>
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-6">
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="flatNumber">Flat Number *</label>
+                                    <label for="flatNumber"><b>Flat Number *</b></label>
                                     <input type="text" class="form-control" id="flatNumber" name="flatNumber" 
-                                           placeholder="e.g., 101, A-201, B-305" required>
+                                           placeholder="e.g., 101, A-201, B-305" required value="<%= formData ? formData.flatNumber : '' %>">
+                                    <small id="flatCheck" class="text-danger" style="display:none;">Flat number already exists for selected tower.</small>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="row">
-                            <div class="col-md-6">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="flatType">Flat Type *</label>
+                                    <label for="flatType"><b>Flat Type *</b></label>
                                     <select class="form-control" id="flatType" name="flatType" required>
                                         <option value="">Select Type</option>
-                                        <option value="1BHK">1BHK</option>
-                                        <option value="2BHK">2BHK</option>
-                                        <option value="3BHK">3BHK</option>
-                                        <option value="4BHK">4BHK</option>
-                                        <option value="5BHK">5BHK</option>
+                                        <option value="1BHK" <%= formData && formData.flatType==='1BHK' ? 'selected' : '' %>>1BHK</option>
+                                        <option value="2BHK" <%= formData && formData.flatType==='2BHK' ? 'selected' : '' %>>2BHK</option>
+                                        <option value="3BHK" <%= formData && formData.flatType==='3BHK' ? 'selected' : '' %>>3BHK</option>
+                                        <option value="4BHK" <%= formData && formData.flatType==='4BHK' ? 'selected' : '' %>>4BHK</option>
+                                        <option value="5BHK" <%= formData && formData.flatType==='5BHK' ? 'selected' : '' %>>5BHK</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="col-md-6">
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="floorNumber">Floor Number *</label>
+                                    <label for="floorNumber"><b>Floor Number *</b></label>
                                     <input type="text" class="form-control" id="floorNumber" name="floorNumber" 
-                                           placeholder="e.g., 1, 2, 3, Ground" required>
+                                           placeholder="e.g., 1, 2, 3, Ground" required value="<%= formData ? formData.floorNumber : '' %>">
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="row">
-                            <div class="col-md-6">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="area">Area (sq ft) *</label>
+                                    <label for="area"><b>Area (sq ft) *</b></label>
                                     <input type="number" class="form-control" id="area" name="area" 
-                                           placeholder="e.g., 1200" min="1" step="0.01" required>
+                                           placeholder="e.g., 1200" min="1" step="0.01" required value="<%= formData ? formData.area : '' %>">
                                 </div>
                             </div>
-                            <div class="col-md-6">
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
                                 <div class="form-group">
-                                    <label for="status">Status</label>
+                                    <label for="status"><b>Status</b></label>
                                     <select class="form-control" id="status" name="status">
-                                        <option value="vacant">Vacant</option>
-                                        <option value="owner">Owner</option>
-                                        <option value="tenant">Tenant</option>
+                                        <option value="vacant" <%= formData && formData.status==='vacant' ? 'selected' : '' %>>Vacant</option>
+                                        <option value="owner" <%= formData && formData.status==='owner' ? 'selected' : '' %>>Owner</option>
+                                        <option value="tenant" <%= formData && formData.status==='tenant' ? 'selected' : '' %>>Tenant</option>
                                     </select>
                                 </div>
                             </div>
-                        </div>
 
-                        <hr>
-                        <h4>Owner Information</h4>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="ownerName">Owner Name</label>
-                                    <input type="text" class="form-control" id="ownerName" name="ownerName" 
-                                           placeholder="Owner's full name">
-                                </div>
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Owner Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+<input type="text" class="form-control" id="ownerName" name="ownerName" placeholder="Owner's full name" value="<%= formData ? formData.ownerName : '' %>">
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="ownerContact">Owner Contact</label>
-                                    <input type="tel" class="form-control" id="ownerContact" name="ownerContact" 
-                                           placeholder="Phone number">
-                                </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
+                                <input type="tel" class="form-control" id="ownerContact" name="ownerContact" placeholder="Phone number" value="<%= formData ? formData.ownerContact : '' %>">
                             </div>
-                        </div>
 
-                        <hr>
-                        <h4>Tenant Information</h4>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="tenantName">Tenant Name</label>
-                                    <input type="text" class="form-control" id="tenantName" name="tenantName" 
-                                           placeholder="Tenant's full name">
-                                </div>
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Tenant Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="text" class="form-control" id="tenantName" name="tenantName" placeholder="Tenant's full name" value="<%= formData ? formData.tenantName : '' %>">
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="tenantContact">Tenant Contact</label>
-                                    <input type="tel" class="form-control" id="tenantContact" name="tenantContact" 
-                                           placeholder="Phone number">
-                                </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
+                                <input type="tel" class="form-control" id="tenantContact" name="tenantContact" placeholder="Phone number" value="<%= formData ? formData.tenantContact : '' %>">
                             </div>
-                        </div>
 
-                        <hr>
-                        <h4>Financial Information</h4>
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="monthlyRent">Monthly Rent (₹)</label>
-                                    <input type="number" class="form-control" id="monthlyRent" name="monthlyRent" 
-                                           placeholder="0" min="0" step="0.01">
-                                </div>
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Financial Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="number" class="form-control" id="monthlyRent" name="monthlyRent" placeholder="Monthly Rent (₹)" min="0" step="0.01" value="<%= formData ? formData.monthlyRent : '' %>">
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="maintenanceCharges">Maintenance Charges (₹)</label>
-                                    <input type="number" class="form-control" id="maintenanceCharges" name="maintenanceCharges" 
-                                           placeholder="0" min="0" step="0.01">
-                                </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="number" class="form-control" id="maintenanceCharges" name="maintenanceCharges" placeholder="Maintenance Charges (₹)" min="0" step="0.01" value="<%= formData ? formData.maintenanceCharges : '' %>">
                             </div>
-                        </div>
 
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="parkingSlot">Parking Slot</label>
-                                    <input type="text" class="form-control" id="parkingSlot" name="parkingSlot" 
-                                           placeholder="e.g., P-101, Basement-1">
-                                </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <input type="text" class="form-control" id="parkingSlot" name="parkingSlot" placeholder="Parking Slot e.g., P-101" value="<%= formData ? formData.parkingSlot : '' %>">
                             </div>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label for="amenities">Amenities</label>
-                                    <input type="text" class="form-control" id="amenities" name="amenities" 
-                                           placeholder="Separate multiple amenities with commas">
-                                </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <input type="text" class="form-control" id="amenities" name="amenities" placeholder="Amenities (comma-separated)" value="<%= formData ? formData.amenities : '' %>">
                             </div>
-                        </div>
 
-                        <div class="form-group">
-                            <label for="notes">Notes</label>
-                            <textarea class="form-control" id="notes" name="notes" rows="3" 
-                                      placeholder="Additional notes about the flat"></textarea>
-                        </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes about the flat"><%= formData ? formData.notes : '' %></textarea>
+                            </div>
 
-                        <div class="form-group">
-                            <button type="submit" class="btn btn-primary btn-lg">
-                                <i class="fa fa-save"></i> Add Flat
-                            </button>
-                            <a href="/flats" class="btn btn-default btn-lg">
-                                <i class="fa fa-times"></i> Cancel
-                            </a>
+                            <div style=" margin-top: 4%; width:100%;">
+                                <button type="submit" class="btn btn-primary btn-md  float-right" style="margin: 10px;">Add Flat</button>
+                                <a href="/flats" class="btn btn-danger btn-md float-right" style="margin: 10px;">Cancel</a>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -176,33 +131,57 @@
 </div>
 
 <script>
-document.getElementById('status').addEventListener('change', function() {
-    const status = this.value;
+(function(){
+  const statusEl = document.getElementById('status');
+  if(!statusEl) return;
+  function onStatusChange(){
+    const status = statusEl.value;
     const ownerFields = document.getElementById('ownerName').closest('.row');
     const tenantFields = document.getElementById('tenantName').closest('.row');
-    
     if(status === 'owner') {
-        ownerFields.style.opacity = '1';
-        tenantFields.style.opacity = '0.5';
-        document.getElementById('tenantName').value = '';
-        document.getElementById('tenantContact').value = '';
+      ownerFields.style.opacity = '1';
+      tenantFields.style.opacity = '0.5';
+      document.getElementById('tenantName').value = '';
+      document.getElementById('tenantContact').value = '';
     } else if(status === 'tenant') {
-        ownerFields.style.opacity = '0.5';
-        tenantFields.style.opacity = '1';
-        document.getElementById('ownerName').value = '';
-        document.getElementById('ownerContact').value = '';
+      ownerFields.style.opacity = '0.5';
+      tenantFields.style.opacity = '1';
+      document.getElementById('ownerName').value = '';
+      document.getElementById('ownerContact').value = '';
     } else {
-        ownerFields.style.opacity = '0.5';
-        tenantFields.style.opacity = '0.5';
-        document.getElementById('ownerName').value = '';
-        document.getElementById('ownerContact').value = '';
-        document.getElementById('tenantName').value = '';
-        document.getElementById('tenantContact').value = '';
+      ownerFields.style.opacity = '0.5';
+      tenantFields.style.opacity = '0.5';
+      document.getElementById('ownerName').value = '';
+      document.getElementById('ownerContact').value = '';
+      document.getElementById('tenantName').value = '';
+      document.getElementById('tenantContact').value = '';
     }
-});
+  }
+  statusEl.addEventListener('change', onStatusChange);
+  onStatusChange();
 
-// Initialize form
-document.getElementById('status').dispatchEvent(new Event('change'));
+  // Client-side check for duplicate flat number
+  const towerEl = document.getElementById('towerNumber');
+  const flatEl = document.getElementById('flatNumber');
+  const flatCheck = document.getElementById('flatCheck');
+  const submitBtn = document.querySelector('#addFlatForm button[type="submit"]');
+  if(!towerEl || !flatEl || !flatCheck) return;
+
+  async function check(){
+    const tower = towerEl.value;
+    const flat = flatEl.value.trim();
+    if(!tower || !flat) { flatCheck.style.display='none'; submitBtn.disabled=false; return; }
+    try{
+      const res = await fetch(`/checkFlat?towerNumber=${encodeURIComponent(tower)}&flatNumber=${encodeURIComponent(flat)}`);
+      if(res.status===200){
+        const json = await res.json();
+        if(json.exists){ flatCheck.style.display='block'; submitBtn.disabled=true; } else { flatCheck.style.display='none'; submitBtn.disabled=false; }
+      }
+    }catch(e){ console.error(e); }
+  }
+  flatEl.addEventListener('blur', check);
+  towerEl.addEventListener('change', check);
+})();
 </script>
 
 <%- include('partials/footer') %>

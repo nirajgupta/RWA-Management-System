@@ -137,7 +137,7 @@ app.get("/register", (req,res) => {
 	res.render("register");
 });
 
-app.get("/home", (req,res) => { console.log('i m inside home');
+app.get("/home", (req,res) => { console.log(req.user);
 	if(req.isAuthenticated()){
 		// Conditionally render home as3ec2cQ @rCDQA per user validation status
 		if(req.user.validation=='approved'){
@@ -531,6 +531,18 @@ app.get("/editFlat/:id", async (req,res) => {
 app.post("/addFlat", async (req,res) => {
     if(req.isAuthenticated() && req.user.isAdmin){
         try {
+            // Check duplicate flat number within same tower and society
+            const duplicate = await flat_collection.Flat.findOne({
+                societyName: req.user.societyName,
+                towerNumber: req.body.towerNumber,
+                flatNumber: req.body.flatNumber
+            });
+
+            if(duplicate){
+                // Render form with entered values and an error message
+                return res.render('addFlat', { formData: req.body, error: 'Flat number already exists in this tower.', isAdmin: req.user.isAdmin });
+            }
+
             const flatData = {
                 societyName: req.user.societyName,
                 towerNumber: req.body.towerNumber,
@@ -565,6 +577,20 @@ app.post("/addFlat", async (req,res) => {
 app.post("/editFlat/:id", async (req,res) => {
     if(req.isAuthenticated() && req.user.isAdmin){
         try {
+            // Check duplicate flat number within same tower and society (exclude current flat)
+            const duplicate = await flat_collection.Flat.findOne({
+                societyName: req.user.societyName,
+                towerNumber: req.body.towerNumber,
+                flatNumber: req.body.flatNumber,
+                _id: { $ne: req.params.id }
+            });
+
+            if(duplicate){
+                // Re-render edit form with entered values and error message
+                const formData = Object.assign({}, req.body, { _id: req.params.id });
+                return res.render('editFlat', { flat: formData, error: 'Flat number already exists in this tower.', isAdmin: req.user.isAdmin });
+            }
+
             const flatData = {
                 towerNumber: req.body.towerNumber,
                 flatNumber: req.body.flatNumber,
@@ -688,6 +714,51 @@ app.post("/importFlats", upload.single('csvFile'), async (req,res) => {
         res.redirect("/login");
     }
 })
+
+app.get('/sample_flats.csv', (req, res) => {
+    const path = require('path');
+    const file = path.join(__dirname, 'sample_flats.csv');
+    res.download(file, 'sample_flats.csv', err => {
+        if(err){
+            console.error('Error sending sample CSV:', err);
+            res.status(404).send('Sample CSV not found');
+        }
+    });
+});
+
+app.get('/sample_flats_extended.csv', (req, res) => {
+    const path = require('path');
+    const file = path.join(__dirname, 'sample_flats_extended.csv');
+    res.download(file, 'sample_flats_extended.csv', err => {
+        if(err){
+            console.error('Error sending extended sample CSV:', err);
+            res.status(404).send('Sample CSV not found');
+        }
+    });
+});
+
+// API to check duplicate flat within a tower. Requires admin auth.
+app.get('/checkFlat', async (req, res) => {
+    if(req.isAuthenticated() && req.user.isAdmin){
+        const towerNumber = req.query.towerNumber;
+        const flatNumber = req.query.flatNumber;
+        const excludeId = req.query.excludeId;
+        if(!towerNumber || !flatNumber){
+            return res.json({ exists: false });
+        }
+        try{
+            const query = { societyName: req.user.societyName, towerNumber: towerNumber, flatNumber: flatNumber };
+            if(excludeId){ query._id = { $ne: excludeId }; }
+            const found = await flat_collection.Flat.findOne(query);
+            res.json({ exists: !!found });
+        } catch(err){
+            console.error(err);
+            res.json({ exists: false });
+        }
+    } else {
+        res.status(403).json({ error: 'Unauthorized' });
+    }
+});
 
 app.get("/editProfile", (req,res) => {
     if(req.isAuthenticated() && req.user.validation=='approved'){

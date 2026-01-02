@@ -1,14 +1,13 @@
 <!-- Admin signup form -->
-<%- include('partials/headerForm') %>
+<%- include('partials/header') %>
 
-  <body>
-    <div class="container">
-      <div class="row">
-        <div class="col-sm-12 col-md-9 col-lg-7 mx-auto">
-          <div class="card card-signin my-5">
-            <div class="card-body">
-              <h4 class="card-title text-center">Admin Registration</h4>
-              <form class="form-signin" action="/register" method="POST">
+<div class="container">
+  <div class="row">
+    <div class="col-sm-12 col-md-9 col-lg-10 center" style="max-width: 700px; float: initial;">
+      <div class="card card-profile my-6">
+        <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
+          <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">Admin Registration</h2>
+          <form class="form-signin" action="/register" method="POST" style="margin-top:12px;">
                 <div class="row">
                   <div class="col-sm-12 col-lg-6">
                     <div class="form-label-group">
@@ -81,11 +80,10 @@
                 </a>
                 <a href="/" class="btn  btn-secondary btn-block text-uppercase">Home</a>
               </form>
-            </div>
-          </div>
         </div>
       </div>
     </div>
-  </body>
+  </div>
+</div>
 
-</html>
+<%- include('partials/footer') %>
