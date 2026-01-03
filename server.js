@@ -118,24 +118,8 @@ app.get("/", async (req,res) => {
     }
 });
 
-app.get("/login", (req,res) => {
-	res.render("login");
-});
-
-app.get("/signup", (req,res) => {
-    society_collection.Society.find()
-        .then(societies => {
-            res.render("signup", {societies});
-        })
-        .catch(err => {
-            console.error(err);
-            res.status(500).send("Server error");
-        });
-});
-
-app.get("/register", (req,res) => {
-	res.render("register");
-});
+// Auth routes moved to routes/auth.js
+app.use('/', require('./routes/auth'));
 
 app.get("/home", (req,res) => { console.log(req.user);
 	if(req.isAuthenticated()){
@@ -179,26 +163,7 @@ app.get("/newRequest", (req,res) => {
     }
 })
 
-app.get("/logout", (req,res) => {
-	req.logout(function() {
-        res.redirect("/")
-    });
-})
-
-app.get("/loginFailure", (req,res) => {
-	const failureMessage = "Sorry, entered password was incorrect, Please double-check.";
-	const hrefLink = "/login";
-	const secondaryMessage = "Account not created?";
-	const hrefSecondaryLink = "/signup";
-	const secondaryButton = "Create Account";
-	res.render("failure",{
-		message:failureMessage,
-		href:hrefLink,
-		messageSecondary:secondaryMessage,
-		hrefSecondary:hrefSecondaryLink,
-		buttonSecondary:secondaryButton
-	})
-});
+// logout and loginFailure handled in routes/auth.js
 
 app.get("/residents", async (req,res) => {
     if(req.isAuthenticated() && req.user.validation=='approved'){
@@ -471,181 +436,10 @@ app.get("/profile", (req,res) => {
     }
 })
 
-// Flats Management Routes
-app.get("/flats", async (req,res) => {
-    if(req.isAuthenticated() && req.user.validation=='approved'){
-        try {
-            const userSocietyName = req.user.societyName;
-            const flats = await flat_collection.Flat.find({ societyName: userSocietyName }).sort({ towerNumber: 1, flatNumber: 1 });
-            
-            // Group flats by tower for better organization
-            const towers = {};
-            flats.forEach(flat => {
-                if (!towers[flat.towerNumber]) {
-                    towers[flat.towerNumber] = [];
-                }
-                towers[flat.towerNumber].push(flat);
-            });
-            
-            res.render("flats", { 
-                flats: flats,
-                towers: towers,
-                isAdmin: req.user.isAdmin
-            });
-        } catch(err) {
-            console.error(err);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
-    }
-})
+// Flats Management Routes (moved to routes/flats.js)
+app.use('/', require('./routes/flats'));
 
-app.get("/addFlat", (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        res.render("addFlat", { isAdmin: req.user.isAdmin });
-    } else {
-        res.redirect("/login");
-    }
-})
-
-app.get("/editFlat/:id", async (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        try {
-            const flat = await flat_collection.Flat.findById(req.params.id);
-            if(flat && flat.societyName === req.user.societyName){
-                res.render("editFlat", { flat: flat, isAdmin: req.user.isAdmin });
-            } else {
-                console.log(`Flat not found or access denied for ID: ${req.params.id}`);
-                res.redirect("/flats");
-            }
-        } catch(err) {
-            console.error(`Error in editFlat route: ${err.message}`);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
-    }
-})
-
-app.post("/addFlat", async (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        try {
-            // Check duplicate flat number within same tower and society
-            const duplicate = await flat_collection.Flat.findOne({
-                societyName: req.user.societyName,
-                towerNumber: req.body.towerNumber,
-                flatNumber: req.body.flatNumber
-            });
-
-            if(duplicate){
-                // Render form with entered values and an error message
-                return res.render('addFlat', { formData: req.body, error: 'Flat number already exists in this tower.', isAdmin: req.user.isAdmin });
-            }
-
-            const flatData = {
-                societyName: req.user.societyName,
-                towerNumber: req.body.towerNumber,
-                flatNumber: req.body.flatNumber,
-                flatType: req.body.flatType,
-                floorNumber: req.body.floorNumber,
-                area: parseFloat(req.body.area),
-                ownerName: req.body.ownerName,
-                ownerContact: req.body.ownerContact,
-                tenantName: req.body.tenantName,
-                tenantContact: req.body.tenantContact,
-                status: req.body.status,
-                monthlyRent: parseFloat(req.body.monthlyRent) || 0,
-                maintenanceCharges: parseFloat(req.body.maintenanceCharges) || 0,
-                amenities: req.body.amenities ? req.body.amenities.split(',').map(a => a.trim()) : [],
-                parkingSlot: req.body.parkingSlot,
-                notes: req.body.notes
-            };
-            
-            const flat = new flat_collection.Flat(flatData);
-            await flat.save();
-            res.redirect("/flats");
-        } catch(err) {
-            console.error(err);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
-    }
-})
-
-app.post("/editFlat/:id", async (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        try {
-            // Check duplicate flat number within same tower and society (exclude current flat)
-            const duplicate = await flat_collection.Flat.findOne({
-                societyName: req.user.societyName,
-                towerNumber: req.body.towerNumber,
-                flatNumber: req.body.flatNumber,
-                _id: { $ne: req.params.id }
-            });
-
-            if(duplicate){
-                // Re-render edit form with entered values and error message
-                const formData = Object.assign({}, req.body, { _id: req.params.id });
-                return res.render('editFlat', { flat: formData, error: 'Flat number already exists in this tower.', isAdmin: req.user.isAdmin });
-            }
-
-            const flatData = {
-                towerNumber: req.body.towerNumber,
-                flatNumber: req.body.flatNumber,
-                flatType: req.body.flatType,
-                floorNumber: req.body.floorNumber,
-                area: parseFloat(req.body.area),
-                ownerName: req.body.ownerName,
-                ownerContact: req.body.ownerContact,
-                tenantName: req.body.tenantName,
-                tenantContact: req.body.tenantContact,
-                status: req.body.status,
-                monthlyRent: parseFloat(req.body.monthlyRent) || 0,
-                maintenanceCharges: parseFloat(req.body.maintenanceCharges) || 0,
-                amenities: req.body.amenities ? req.body.amenities.split(',').map(a => a.trim()) : [],
-                parkingSlot: req.body.parkingSlot,
-                notes: req.body.notes
-            };
-            
-            await flat_collection.Flat.findOneAndUpdate(
-                { _id: req.params.id, societyName: req.user.societyName },
-                flatData
-            );
-            res.redirect("/flats");
-        } catch(err) {
-            console.error(err);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
-    }
-})
-
-app.post("/deleteFlat/:id", async (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        try {
-            const result = await flat_collection.Flat.findOneAndDelete({
-                _id: req.params.id,
-                societyName: req.user.societyName
-            });
-            if(result) {
-                console.log(`Flat deleted successfully: ${req.params.id}`);
-            } else {
-                console.log(`Flat not found or access denied for deletion: ${req.params.id}`);
-            }
-            res.redirect("/flats");
-        } catch(err) {
-            console.error(`Error in deleteFlat route: ${err.message}`);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
-    }
-})
-
-// CSV Import for Flats
+// CSV Import for Flats remains in server.js for now and uses existing `upload` middleware
 app.post("/importFlats", upload.single('csvFile'), async (req,res) => {
     if(req.isAuthenticated() && req.user.isAdmin){
         if(!req.file){
@@ -735,29 +529,6 @@ app.get('/sample_flats_extended.csv', (req, res) => {
             res.status(404).send('Sample CSV not found');
         }
     });
-});
-
-// API to check duplicate flat within a tower. Requires admin auth.
-app.get('/checkFlat', async (req, res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        const towerNumber = req.query.towerNumber;
-        const flatNumber = req.query.flatNumber;
-        const excludeId = req.query.excludeId;
-        if(!towerNumber || !flatNumber){
-            return res.json({ exists: false });
-        }
-        try{
-            const query = { societyName: req.user.societyName, towerNumber: towerNumber, flatNumber: flatNumber };
-            if(excludeId){ query._id = { $ne: excludeId }; }
-            const found = await flat_collection.Flat.findOne(query);
-            res.json({ exists: !!found });
-        } catch(err){
-            console.error(err);
-            res.json({ exists: false });
-        }
-    } else {
-        res.status(403).json({ error: 'Unauthorized' });
-    }
 });
 
 app.get("/editProfile", (req,res) => {
@@ -1161,10 +932,7 @@ app.post("/register", async (req,res) => {
     }
 });
 
-app.post("/login", passport.authenticate("local", {
-	successRedirect: "/home",
-	failureRedirect: "/loginFailure"
-}));
+
 
 app.get("/health", (req, res) => {
     res.status(200).send("Server is running");
