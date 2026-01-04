@@ -84,6 +84,19 @@ const upload = multer({
   }
 });
 
+// Simple in-memory import job tracker: jobId -> { progress, status, processed, total, createdAt }
+const importJobs = {};
+
+// Helper to clean up old jobs periodically (every 10 minutes)
+setInterval(() => {
+  const now = Date.now();
+  Object.keys(importJobs).forEach(k => {
+    if (now - importJobs[k].createdAt > 1000 * 60 * 60) { // 1 hour
+      delete importJobs[k];
+    }
+  });
+}, 1000 * 60 * 10);
+
 db.connectDB()
 
 app.get("/", async (req,res) => {
@@ -439,74 +452,101 @@ app.get("/profile", (req,res) => {
 // Flats Management Routes (moved to routes/flats.js)
 app.use('/', require('./routes/flats'));
 
-// CSV Import for Flats remains in server.js for now and uses existing `upload` middleware
+// CSV Import for Flats: returns a jobId immediately and processes in background while tracking progress
 app.post("/importFlats", upload.single('csvFile'), async (req,res) => {
-    if(req.isAuthenticated() && req.user.isAdmin){
-        if(!req.file){
-            return res.redirect("/flats");
-        }
-        
-        try {
-            const results = [];
-            const fs = require('fs');
-            const path = require('path');
-            
-            // Read and parse CSV file
-            const csvData = fs.readFileSync(req.file.path, 'utf8');
-            const lines = csvData.split('\n').filter(line => line.trim());
-            
-            // Parse header
-            const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-            
-            // Process each data row
-            for(let i = 1; i < lines.length; i++){
-                const values = lines[i].split(',');
-                if(values.length >= headers.length){
-                    const flatData = {};
-                    headers.forEach((header, index) => {
-                        flatData[header] = values[index] ? values[index].trim() : '';
-                    });
-                    
-                    // Validate required fields
-                    if(flatData.towernumber && flatData.flatnumber && flatData.flattype && flatData.floornumber && flatData.area){
-                        const flat = new flat_collection.Flat({
-                            societyName: req.user.societyName,
-                            towerNumber: flatData.towernumber,
-                            flatNumber: flatData.flatnumber,
-                            flatType: flatData.flattype.toUpperCase(),
-                            floorNumber: flatData.floornumber,
-                            area: parseFloat(flatData.area),
-                            ownerName: flatData.ownername || '',
-                            ownerContact: flatData.ownercontact || '',
-                            tenantName: flatData.tenantname || '',
-                            tenantContact: flatData.tenantcontact || '',
-                            status: flatData.status || 'vacant',
-                            monthlyRent: parseFloat(flatData.monthlyrent) || 0,
-                            maintenanceCharges: parseFloat(flatData.maintenancecharges) || 0,
-                            parkingSlot: flatData.parkingslot || '',
-                            notes: flatData.notes || ''
-                        });
-                        
-                        try {
-                            await flat.save();
-                        } catch(saveErr) {
-                            console.log(`Skipping duplicate flat: ${flatData.flatnumber} in tower ${flatData.towernumber}`);
-                        }
-                    }
-                }
-            }
-            
-            // Clean up uploaded file
-            fs.unlinkSync(req.file.path);
-            
-            res.redirect("/flats");
-        } catch(err) {
-            console.error(err);
-            res.status(500).send("Server error");
-        }
-    } else {
-        res.redirect("/login");
+  if (req.isAuthenticated() && req.user.isAdmin) {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
     }
+
+    const jobId = crypto.randomBytes(8).toString('hex');
+    importJobs[jobId] = { progress: 0, status: 'queued', processed: 0, total: 0, createdAt: Date.now() };
+
+    // Respond immediately with the job id
+    res.json({ jobId });
+
+    // Process file in background
+    (async () => {
+      try {
+        importJobs[jobId].status = 'processing';
+        const fs = require('fs');
+
+        const csvData = fs.readFileSync(req.file.path, 'utf8');
+        const lines = csvData.split('\n').filter(line => line.trim());
+        if (lines.length <= 1) {
+          importJobs[jobId].total = 0;
+          importJobs[jobId].processed = 0;
+          importJobs[jobId].progress = 100;
+          importJobs[jobId].status = 'done';
+          return;
+        }
+
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        importJobs[jobId].total = Math.max(0, lines.length - 1);
+
+        for (let i = 1; i < lines.length; i++) {
+          const values = lines[i].split(',');
+          if (values.length >= headers.length) {
+            const flatData = {};
+            headers.forEach((header, index) => {
+              flatData[header] = values[index] ? values[index].trim() : '';
+            });
+
+            if (flatData.towernumber && flatData.flatnumber && flatData.flattype && flatData.floornumber && flatData.area) {
+              const flat = new flat_collection.Flat({
+                societyName: req.user.societyName,
+                towerNumber: flatData.towernumber,
+                flatNumber: flatData.flatnumber,
+                flatType: flatData.flattype.toUpperCase(),
+                floorNumber: flatData.floornumber,
+                area: parseFloat(flatData.area),
+                ownerName: flatData.ownername || '',
+                ownerContact: flatData.ownercontact || '',
+                tenantName: flatData.tenantname || '',
+                tenantContact: flatData.tenantcontact || '',
+                status: flatData.status || 'vacant',
+                monthlyRent: parseFloat(flatData.monthlyrent) || 0,
+                maintenanceCharges: parseFloat(flatData.maintenancecharges) || 0,
+                parkingSlot: flatData.parkingslot || '',
+                notes: flatData.notes || ''
+              });
+
+              try {
+                await flat.save();
+              } catch (saveErr) {
+                // Duplicate or save error - skip
+              }
+            }
+          }
+
+          importJobs[jobId].processed = i;
+          importJobs[jobId].progress = importJobs[jobId].total > 0 ? Math.round((i / importJobs[jobId].total) * 100) : 100;
+        }
+
+        importJobs[jobId].processed = importJobs[jobId].total;
+        importJobs[jobId].progress = 100;
+        importJobs[jobId].status = 'done';
+      } catch (err) {
+        console.error('Import job error:', err);
+        importJobs[jobId].status = 'error';
+        importJobs[jobId].error = err.message;
+      } finally {
+        try { fs.unlinkSync(req.file.path); } catch (e) {}
+        // Remove job after 10 minutes
+        setTimeout(() => { delete importJobs[jobId]; }, 1000 * 60 * 10);
+      }
+    })();
+  } else {
+    res.status(403).json({ error: 'Unauthorized' });
+  }
+})
+
+// Endpoint to check import status
+app.get('/importStatus', (req, res) => {
+  if (!req.isAuthenticated() || !req.user.isAdmin) return res.status(403).json({ error: 'Unauthorized' });
+  const jobId = req.query.jobId;
+  if (!jobId || !importJobs[jobId]) return res.json({ progress: 0, status: 'not_found' });
+  res.json(importJobs[jobId]);
 })
 
 app.get('/sample_flats.csv', (req, res) => {

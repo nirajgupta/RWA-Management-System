@@ -1,5 +1,12 @@
 <%- include('partials/header') %>
 
+<% /* Ensure pagination variables are defined to avoid runtime errors when controller omits them */ %>
+<% if (typeof limitOptions === 'undefined') { var limitOptions = [10,20,50,100]; } %>
+<% if (typeof limit === 'undefined') { var limit = 10; } %>
+<% if (typeof page === 'undefined') { var page = 1; } %>
+<% if (typeof totalPages === 'undefined') { var totalPages = 1; } %>
+<% if (typeof total === 'undefined') { var total = (typeof flats !== 'undefined' && flats ? flats.length : 0); } %>
+
 <div class="container">
     <div class="row">
         <div class="col-sm-12 col-md-10 col-lg-10 center" style="max-width: 900px; float: initial;">
@@ -18,9 +25,9 @@
                         </div>
                         <div class="col-md-6 text-right">
                             <% if(isAdmin) { %>
-                                <form action="/importFlats" method="post" enctype="multipart/form-data" class="form-inline" style="display:inline-block;">
+                                <form id="importForm" enctype="multipart/form-data" class="form-inline" style="display:inline-block;">
                                     <div class="form-group">
-                                        <input type="file" name="csvFile" accept=".csv" required class="form-control">
+                                        <input type="file" id="csvFileInput" name="csvFile" accept=".csv" required class="form-control">
                                     </div>
                                     <button type="submit" class="btn btn-success">
                                         <i class="fa fa-upload"></i> Import CSV
@@ -56,93 +63,131 @@
 
     <div class="row">
         <div class="col-md-12">
-            <% if(Object.keys(towers).length === 0) { %>
+            <% if(!flats || flats.length === 0) { %>
                 <div class="alert alert-warning">
                     <h4>No flats found</h4>
                     <% if(isAdmin) { %>
-                        <p>Start by <a href="/addFlat">adding your first flat</a> or <a href="#" data-toggle="modal" data-target="#csvModal">importing from CSV</a>.</p>
+                        <p>Start by <a href="/addFlat">adding your first flat</a> or use the Import CSV button to bulk upload flats.</p>
                     <% } else { %>
                         <p>No flats have been added to this society yet.</p>
                     <% } %>
                 </div>
             <% } else { %>
-                <% Object.keys(towers).sort().forEach(function(towerNumber) { %>
-                    <div class="panel panel-default">
-                        <div class="panel-heading">
-                            <h3 class="panel-title">
-                                <i class="fa fa-building"></i> Tower/Block <%= towerNumber %>
-                                <span class="badge"><%= towers[towerNumber].length %> flats</span>
-                            </h3>
+                <div class="panel panel-default">
+                    <div class="panel-heading clearfix">
+                        <div class="pull-left">
+                            <h3 class="panel-title"><i class="fa fa-list"></i> Flats</h3>
                         </div>
-                        <div class="panel-body">
-                            <div class="table-responsive">
-                                <table class="table table-striped table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>Flat Number</th>
-                                            <th>Type</th>
-                                            <th>Floor</th>
-                                            <th>Area (sq ft)</th>
-                                            <th>Status</th>
-                                            <th>Owner/Tenant</th>
-                                            <th>Contact</th>
-                                            <% if(isAdmin) { %>Actions<% } %>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <% towers[towerNumber].forEach(function(flat) { %>
-                                            <tr>
-                                                <td><strong><%= flat.flatNumber %></strong></td>
-                                                <td><span class="label label-info"><%= flat.flatType %></span></td>
-                                                <td><%= flat.floorNumber %></td>
-                                                <td><%= flat.area %></td>
-                                                <td>
-                                                    <% if(flat.status === 'vacant') { %>
-                                                        <span class="label label-warning">Vacant</span>
-                                                    <% } else if(flat.status === 'owner') { %>
-                                                        <span class="label label-success">Owner</span>
-                                                    <% } else { %>
-                                                        <span class="label label-primary">Tenant</span>
-                                                    <% } %>
-                                                </td>
-                                                <td>
-                                                    <% if(flat.status === 'owner' && flat.ownerName) { %>
-                                                        <%= flat.ownerName %>
-                                                    <% } else if(flat.status === 'tenant' && flat.tenantName) { %>
-                                                        <%= flat.tenantName %>
-                                                    <% } else { %>
-                                                        -
-                                                    <% } %>
-                                                </td>
-                                                <td>
-                                                    <% if(flat.status === 'owner' && flat.ownerContact) { %>
-                                                        <%= flat.ownerContact %>
-                                                    <% } else if(flat.status === 'tenant' && flat.tenantContact) { %>
-                                                        <%= flat.tenantContact %>
-                                                    <% } else { %>
-                                                        -
-                                                    <% } %>
-                                                </td>
-                                                <% if(isAdmin) { %>
-                                                    <td>
-                                                        <a href="/editFlat/<%= flat._id %>" class="btn btn-xs btn-warning">
-                                                            <i class="fa fa-edit"></i> Edit
-                                                        </a>
-                                                        <form action="/deleteFlat/<%= flat._id %>" method="post" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this flat?');">
-                                                            <button type="submit" class="btn btn-xs btn-danger">
-                                                                <i class="fa fa-trash"></i> Delete
-                                                            </button>
-                                                        </form>
-                                                    </td>
-                                                <% } %>
-                                            </tr>
-                                        <% }); %>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="pull-right form-inline">
+                            <label for="limitSelect" style="margin-right:6px;">Show</label>
+                            <select id="limitSelect" class="form-control input-sm" onchange="changeLimit(this.value)">
+                                <% limitOptions.forEach(function(opt){ %>
+                                    <option value="<%= opt %>" <%= opt==limit ? 'selected' : '' %>><%= opt %></option>
+                                <% }); %>
+                            </select>
+                            <span style="margin-left:8px;">per page</span>
                         </div>
                     </div>
-                <% }); %>
+                    <div class="panel-body">
+                        <div class="table-responsive">
+                            <table id="flatsTable" class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>SNo</th>
+                                        <th>Block/Tower No</th>
+                                        <th>Flat Number</th>
+                                        <th>Type</th>
+                                        <th>Floor</th>
+                                        <th>Area (sq ft)</th>
+                                        <th>Status</th>
+                                        <th>Owner/Tenant</th>
+                                        <th>Contact</th>
+                                        <th><% if(isAdmin) { %>Actions<% } %></th>
+                                    </tr>
+                                    <tr class="table-filters">
+                                        <th><input class="form-control input-sm" data-col="sno" placeholder="Search SNo"></th>
+                                        <th><input class="form-control input-sm" data-col="tower" placeholder="Search Tower"></th>
+                                        <th><input class="form-control input-sm" data-col="flatNumber" placeholder="Search Flat"></th>
+                                        <th><input class="form-control input-sm" data-col="flatType" placeholder="Search Type"></th>
+                                        <th><input class="form-control input-sm" data-col="floorNumber" placeholder="Search Floor"></th>
+                                        <th><input class="form-control input-sm" data-col="area" placeholder="Search Area"></th>
+                                        <th><input class="form-control input-sm" data-col="status" placeholder="Search Status"></th>
+                                        <th><input class="form-control input-sm" data-col="owner" placeholder="Search Owner/Tenant"></th>
+                                        <th><input class="form-control input-sm" data-col="contact" placeholder="Search Contact"></th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% flats.forEach(function(flat, idx) { %>
+                                        <tr>
+                                            <td class="sno"><%= ((page-1)*limit) + idx + 1 %></td>
+                                            <td class="tower"><%= flat.towerNumber %></td>
+                                            <td class="flatNumber"><strong><%= flat.flatNumber %></strong></td>
+                                            <td class="flatType"><span class="label label-info"><%= flat.flatType %></span></td>
+                                            <td class="floorNumber"><%= flat.floorNumber %></td>
+                                            <td class="area"><%= flat.area %></td>
+                                            <td class="status">
+                                                <% if(flat.status === 'vacant') { %>
+                                                    <span class="label label-warning">Vacant</span>
+                                                <% } else if(flat.status === 'owner') { %>
+                                                    <span class="label label-success">Owner</span>
+                                                <% } else { %>
+                                                    <span class="label label-primary">Tenant</span>
+                                                <% } %>
+                                            </td>
+                                            <td class="owner">
+                                                <% if(flat.status === 'owner' && flat.ownerName) { %>
+                                                    <%= flat.ownerName %>
+                                                <% } else if(flat.status === 'tenant' && flat.tenantName) { %>
+                                                    <%= flat.tenantName %>
+                                                <% } else { %>
+                                                    -
+                                                <% } %>
+                                            </td>
+                                            <td class="contact">
+                                                <% if(flat.status === 'owner' && flat.ownerContact) { %>
+                                                    <%= flat.ownerContact %>
+                                                <% } else if(flat.status === 'tenant' && flat.tenantContact) { %>
+                                                    <%= flat.tenantContact %>
+                                                <% } else { %>
+                                                    -
+                                                <% } %>
+                                            </td>
+                                            <% if(isAdmin) { %>
+                                                <td>
+                                                    <a href="/editFlat/<%= flat._id %>" class="btn btn-xs btn-warning">
+                                                        <i class="fa fa-edit"></i> Edit
+                                                    </a>
+                                                    <form action="/deleteFlat/<%= flat._id %>" method="post" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this flat?');">
+                                                        <button type="submit" class="btn btn-xs btn-danger">
+                                                            <i class="fa fa-trash"></i> Delete
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            <% } %>
+                                        </tr>
+                                    <% }); %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <nav aria-label="Page navigation">
+                          <ul class="pagination">
+                            <li class="<%= page<=1 ? 'disabled' : '' %>">
+                                <a href="?page=<%= page-1 %>&limit=<%= limit %>" aria-label="Previous"><span aria-hidden="true">&laquo;</span></a>
+                            </li>
+                            <% for(var p = 1; p <= totalPages; p++) { %>
+                                <li class="<%= p==page ? 'active' : '' %>"><a href="?page=<%= p %>&limit=<%= limit %>"><%= p %></a></li>
+                            <% } %>
+                            <li class="<%= page>=totalPages ? 'disabled' : '' %>">
+                                <a href="?page=<%= page+1 %>&limit=<%= limit %>" aria-label="Next"><span aria-hidden="true">&raquo;</span></a>
+                            </li>
+                          </ul>
+                        </nav>
+
+                        <p>Showing page <%= page %> of <%= totalPages %> — <%= total %> flats total.</p>
+                    </div>
+                </div>
             <% } %>
         </div>
     </div>
@@ -168,5 +213,169 @@
     </div>
 </div>
 <% } %>
+
+<!-- Import progress modal (shown during admin CSV upload/import) -->
+<div class="modal fade" id="importProgressModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Importing CSV</h4>
+      </div>
+      <div class="modal-body">
+        <p id="importStatusText">Uploading file...</p>
+        <div class="progress" style="height:22px;">
+          <div id="importProgressBar" class="progress-bar progress-bar-striped active" role="progressbar" aria-valuemin="0" aria-valuemax="100" style="width:0%">0%</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="importCloseBtn" class="btn btn-default" data-dismiss="modal" disabled>Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function changeLimit(limit){
+  const params = new URLSearchParams(window.location.search);
+  params.set('limit', limit);
+  params.set('page', 1);
+  window.location.search = params.toString();
+}
+
+(function(){
+  const importForm = document.getElementById('importForm');
+  if(!importForm) return;
+
+  const modalEl = $('#importProgressModal');
+  const progressBar = document.getElementById('importProgressBar');
+  const statusText = document.getElementById('importStatusText');
+  const closeBtn = document.getElementById('importCloseBtn');
+
+  importForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const fileEl = document.getElementById('csvFileInput');
+    if(!fileEl || !fileEl.files || !fileEl.files.length) return alert('Please select a CSV file');
+
+    closeBtn.disabled = true;
+    progressBar.style.width = '0%';
+    progressBar.textContent = '0%';
+    statusText.textContent = 'Uploading file...';
+    modalEl.modal({backdrop:'static', keyboard:false});
+
+    const fd = new FormData();
+    fd.append('csvFile', fileEl.files[0]);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/importFlats', true);
+    xhr.onload = function(){
+      if(xhr.status === 200){
+        let resp;
+        try{ resp = JSON.parse(xhr.responseText); } catch(e){ alert('Unexpected server response'); modalEl.modal('hide'); return; }
+        if(resp.jobId){
+          statusText.textContent = 'Processing import...';
+          // Poll status
+          const jobId = resp.jobId;
+          const poll = setInterval(async function(){
+            try{
+              const r = await fetch('/importStatus?jobId=' + encodeURIComponent(jobId));
+              const j = await r.json();
+              progressBar.style.width = j.progress + '%';
+              progressBar.textContent = j.progress + '%';
+              if(j.status === 'done'){
+                clearInterval(poll);
+                statusText.textContent = 'Import completed.';
+                closeBtn.disabled = false;
+                // small delay so user sees 100%
+                setTimeout(()=>{ modalEl.modal('hide'); window.location.reload(); }, 600);
+              } else if(j.status === 'error'){
+                clearInterval(poll);
+                statusText.textContent = 'Error: ' + (j.error || 'Unknown error');
+                closeBtn.disabled = false;
+              }
+            }catch(err){
+              clearInterval(poll);
+              statusText.textContent = 'Error checking status';
+              closeBtn.disabled = false;
+            }
+          }, 600);
+        } else {
+          alert('Failed to start import');
+          modalEl.modal('hide');
+        }
+      } else {
+        alert('Upload failed');
+        modalEl.modal('hide');
+      }
+    };
+
+    xhr.upload.onprogress = function(e){
+      if(e.lengthComputable){
+        const percent = Math.round((e.loaded / e.total) * 100);
+        progressBar.style.width = percent + '%';
+        progressBar.textContent = 'Uploading: ' + percent + '%';
+      }
+    };
+
+    xhr.send(fd);
+  });
+})();
+
+<script>
+// Pagination size handler already present above; add table search/filter logic
+(function(){
+  const table = document.getElementById('flatsTable');
+  if(!table) return;
+  const tbody = table.querySelector('tbody');
+  const filterRow = table.querySelector('thead tr.table-filters');
+  const inputs = filterRow ? Array.from(filterRow.querySelectorAll('input')) : [];
+
+  function normalize(text){ return (text||'').toString().toLowerCase(); }
+
+  if(inputs.length){
+    inputs.forEach((input, colIndex) => {
+      input.addEventListener('input', function(){
+        const filters = inputs.map(i => i.value.trim().toLowerCase());
+        let visible = 0;
+        Array.from(tbody.querySelectorAll('tr')).forEach(function(row){
+          // skip action column when matching
+          const cells = row.querySelectorAll('td');
+          let match = true;
+          filters.forEach(function(val, fi){
+            if(!val) return; // no filter for this column
+            let cellText = '';
+            switch(fi){
+              case 0: cellText = cells[0].textContent; break; // SNo
+              case 1: cellText = cells[1].textContent; break; // Tower
+              case 2: cellText = cells[2].textContent; break; // Flat
+              case 3: cellText = cells[3].textContent; break; // Type
+              case 4: cellText = cells[4].textContent; break; // Floor
+              case 5: cellText = cells[5].textContent; break; // Area
+              case 6: cellText = cells[6].textContent; break; // Status
+              case 7: cellText = cells[7].textContent; break; // Owner
+              case 8: cellText = cells[8].textContent; break; // Contact
+              default: cellText = '';
+            }
+            if(normalize(cellText).indexOf(val) === -1) match = false;
+          });
+          if(match){ row.style.display = ''; visible++; } else { row.style.display = 'none'; }
+        });
+
+        // If no rows visible, show a small message row
+        let emptyRow = tbody.querySelector('.no-results');
+        if(visible === 0){
+          if(!emptyRow){
+            emptyRow = document.createElement('tr');
+            emptyRow.className = 'no-results';
+            emptyRow.innerHTML = '<td colspan="'+ (table.querySelectorAll('thead th').length) +'" class="text-center">No matching records found.</td>';
+            tbody.appendChild(emptyRow);
+          }
+        } else if(emptyRow){
+          emptyRow.parentNode.removeChild(emptyRow);
+        }
+      });
+    });
+  }
+})();
+</script>
 
 <%- include('partials/footer') %>

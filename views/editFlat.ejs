@@ -1,164 +1,186 @@
 <%- include('partials/header') %>
 
 <div class="container">
-  <div class="row">
-    <div class="col-sm-12 col-md-9 col-lg-10 center" style="max-width: 600px; float: initial;">
-      <div class="card card-profile my-6">
-        <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
-          <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
-            <i class="fa fa-edit"></i> Edit Flat - <%= flat.flatNumber %> (Tower <%= flat.towerNumber %>)
-          </h2>
-          <a href="/flats" class="btn btn-default" style="margin-top:10px;">
-            <i class="fa fa-arrow-left"></i> Back to Flats
-          </a> 
-          <% if(error){ %>
-            <div class="alert alert-danger" style="margin-top:12px;"> <i class="fa fa-exclamation-triangle"></i> <%= error %></div>
-          <% } %>
-          <form action="/editFlat/<%= flat._id %>" method="post" id="editFlatForm" style="margin-top:12px;">
-            <div class="row" style="margin:1%;">
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="towerNumber"><b>Tower/Block Number *</b></label>
-                  <select class="form-control" id="towerNumber" name="towerNumber" required>
-                    <option value="">Select Tower</option>
-                    <% for(let i = 1; i <= 100; i++) { %>
-                      <option value="<%= i %>" <%= flat.towerNumber === i.toString() ? 'selected' : '' %>>Tower/Block <%= i %></option>
+    <div class="row">
+        <div class="col-sm-12 col-md-9 col-lg-10 center" style="max-width: 600px; float: initial;">
+            <div class="card card-profile my-6">
+                <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
+                    <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
+                        <i class="fa fa-edit"></i> Edit Flat
+                    </h2>
+                    <a href="/flats" class="btn btn-default" style="margin-top:10px;">
+                        <i class="fa fa-arrow-left"></i> Back to Flats
+                    </a>
+
+                    <% if (typeof error !== 'undefined' && error) { %>
+                    <div class="alert alert-danger" style="margin-top:12px;"> <i class="fa fa-exclamation-triangle"></i> <%= error %></div>
                     <% } %>
-                  </select>
+
+                    <form action="/editFlat/<%= flat._id %>" method="post" id="addFlatForm" style="margin-top:12px;">
+                        <div class="row" style="margin: 1%;">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="towerNumber"><b>Tower/Block Number *</b></label>
+                                    <select class="form-control" id="towerNumber" name="towerNumber" required>
+                                        <option value="">Select Tower</option>
+                                        <% for(let i = 1; i <= 100; i++) { %>
+                                            <option value="<%= i %>" <%= flat.towerNumber === i.toString() ? 'selected' : '' %>>Tower/Block <%= i %></option>
+                                        <% } %>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="flatNumber"><b>Flat Number *</b></label>
+                                    <input type="text" class="form-control" id="flatNumber" name="flatNumber" 
+                                           placeholder="e.g., 101, A-201, B-305" required value="<%= flat.flatNumber %>">
+                                    <small id="flatCheck" class="text-danger" style="display:none;">Flat number already exists for selected tower.</small>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="flatType"><b>Flat Type *</b></label>
+                                    <select class="form-control" id="flatType" name="flatType" required>
+                                        <option value="">Select Type</option>
+                                        <option value="1BHK" <%= flat.flatType === '1BHK' ? 'selected' : '' %>>1BHK</option>
+                                        <option value="2BHK" <%= flat.flatType === '2BHK' ? 'selected' : '' %>>2BHK</option>
+                                        <option value="3BHK" <%= flat.flatType === '3BHK' ? 'selected' : '' %>>3BHK</option>
+                                        <option value="4BHK" <%= flat.flatType === '4BHK' ? 'selected' : '' %>>4BHK</option>
+                                        <option value="5BHK" <%= flat.flatType === '5BHK' ? 'selected' : '' %>>5BHK</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="floorNumber"><b>Floor Number *</b></label>
+                                    <input type="text" class="form-control" id="floorNumber" name="floorNumber" 
+                                           placeholder="e.g., 1, 2, 3, Ground" required value="<%= flat.floorNumber %>">
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="area"><b>Area (sq ft) *</b></label>
+                                    <input type="number" class="form-control" id="area" name="area" 
+                                           placeholder="e.g., 1200" min="1" step="0.01" required value="<%= flat.area %>">
+                                </div>
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
+                                <div class="form-group">
+                                    <label for="status"><b>Status</b></label>
+                                    <select class="form-control" id="status" name="status">
+                                        <option value="vacant" <%= flat.status === 'vacant' ? 'selected' : '' %>>Vacant</option>
+                                        <option value="owner" <%= flat.status === 'owner' ? 'selected' : '' %>>Owner</option>
+                                        <option value="tenant" <%= flat.status === 'tenant' ? 'selected' : '' %>>Tenant</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Owner Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="text" class="form-control" id="ownerName" name="ownerName" placeholder="Owner's full name" value="<%= flat.ownerName %>">
+                            </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
+                                <input type="tel" class="form-control" id="ownerContact" name="ownerContact" placeholder="Phone number" value="<%= flat.ownerContact %>">
+                            </div>
+
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Tenant Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="text" class="form-control" id="tenantName" name="tenantName" placeholder="Tenant's full name" value="<%= flat.tenantName %>">
+                            </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
+                                <input type="tel" class="form-control" id="tenantContact" name="tenantContact" placeholder="Phone number" value="<%= flat.tenantContact %>">
+                            </div>
+
+                            <hr style="width:100%">
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Financial Information</b></div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="number" class="form-control" id="monthlyRent" name="monthlyRent" placeholder="Monthly Rent (₹)" min="0" step="0.01" value="<%= flat.monthlyRent %>">
+                            </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
+                                <input type="number" class="form-control" id="maintenanceCharges" name="maintenanceCharges" placeholder="Maintenance Charges (₹)" min="0" step="0.01" value="<%= flat.maintenanceCharges %>">
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <input type="text" class="form-control" id="parkingSlot" name="parkingSlot" placeholder="Parking Slot e.g., P-101" value="<%= flat.parkingSlot %>">
+                            </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <input type="text" class="form-control" id="amenities" name="amenities" placeholder="Amenities (comma-separated)" value="<%= flat.amenities ? flat.amenities.join(', ') : '' %>">
+                            </div>
+
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
+                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes about the flat"><%= flat.notes %></textarea>
+                            </div>
+
+                            <div style=" margin-top: 4%; width:100%;">
+                                <button type="submit" class="btn btn-primary btn-md  float-right" style="margin: 10px;">Add Flat</button>
+                                <a href="/flats" class="btn btn-danger btn-md float-right" style="margin: 10px;">Cancel</a>
+                            </div>
+                        </div>
+                    </form>
                 </div>
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="flatNumber"><b>Flat Number *</b></label>
-                  <input type="text" class="form-control" id="flatNumber" name="flatNumber" 
-                         value="<%= flat.flatNumber %>" required>
-                  <small id="flatCheck" class="text-danger" style="display:none;">Flat number already exists for selected tower.</small>
-                </div>
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="flatType"><b>Flat Type *</b></label>
-                  <select class="form-control" id="flatType" name="flatType" required>
-                    <option value="">Select Type</option>
-                    <option value="1BHK" <%= flat.flatType === '1BHK' ? 'selected' : '' %>>1BHK</option>
-                    <option value="2BHK" <%= flat.flatType === '2BHK' ? 'selected' : '' %>>2BHK</option>
-                    <option value="3BHK" <%= flat.flatType === '3BHK' ? 'selected' : '' %>>3BHK</option>
-                    <option value="4BHK" <%= flat.flatType === '4BHK' ? 'selected' : '' %>>4BHK</option>
-                    <option value="5BHK" <%= flat.flatType === '5BHK' ? 'selected' : '' %>>5BHK</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="floorNumber"><b>Floor Number *</b></label>
-                  <input type="text" class="form-control" id="floorNumber" name="floorNumber" 
-                         value="<%= flat.floorNumber %>" required>
-                </div>
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="area"><b>Area (sq ft) *</b></label>
-                  <input type="number" class="form-control" id="area" name="area" 
-                         value="<%= flat.area %>" min="1" step="0.01" required>
-                </div>
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> 
-                <div class="form-group">
-                  <label for="status"><b>Status</b></label>
-                  <select class="form-control" id="status" name="status">
-                    <option value="vacant" <%= flat.status === 'vacant' ? 'selected' : '' %>>Vacant</option>
-                    <option value="owner" <%= flat.status === 'owner' ? 'selected' : '' %>>Owner</option>
-                    <option value="tenant" <%= flat.status === 'tenant' ? 'selected' : '' %>>Tenant</option>
-                  </select>
-                </div>
-              </div>
-
-              <hr style="width:100%">
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Owner Information</b></div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
-                <input type="text" class="form-control" id="ownerName" name="ownerName" value="<%= flat.ownerName %>" placeholder="Owner's full name">
-              </div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
-                <input type="tel" class="form-control" id="ownerContact" name="ownerContact" value="<%= flat.ownerContact %>" placeholder="Phone number">
-              </div>
-
-              <hr style="width:100%">
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Tenant Information</b></div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
-                <input type="text" class="form-control" id="tenantName" name="tenantName" value="<%= flat.tenantName %>" placeholder="Tenant's full name">
-              </div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
-                <input type="tel" class="form-control" id="tenantContact" name="tenantContact" value="<%= flat.tenantContact %>" placeholder="Phone number">
-              </div>
-
-              <hr style="width:100%">
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Financial Information</b></div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
-                <input type="number" class="form-control" id="monthlyRent" name="monthlyRent" value="<%= flat.monthlyRent %>" placeholder="Monthly Rent (₹)" min="0" step="0.01">
-              </div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
-                <input type="number" class="form-control" id="maintenanceCharges" name="maintenanceCharges" value="<%= flat.maintenanceCharges %>" placeholder="Maintenance Charges (₹)" min="0" step="0.01">
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
-                <input type="text" class="form-control" id="parkingSlot" name="parkingSlot" value="<%= flat.parkingSlot %>" placeholder="Parking Slot e.g., P-101">
-              </div>
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
-                <input type="text" class="form-control" id="amenities" name="amenities" value="<%= flat.amenities.join(', ') %>" placeholder="Amenities (comma-separated)">
-              </div>
-
-              <div class="col-sm-12 col-lg-12" style=" margin-top:4%">
-                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes about the flat"><%= flat.notes %></textarea>
-              </div>
-
-              <div style=" margin-top: 4%; width:100%;">
-                <button type="submit" class="btn btn-primary btn-md  float-right" style="margin: 10px;">Update Flat</button>
-                <a href="/flats" class="btn btn-danger btn-md float-right" style="margin: 10px;">Cancel</a>
-              </div>
             </div>
-          </form>
         </div>
-      </div>
     </div>
-  </div>
 </div>
-
-
 
 <script>
 (function(){
-    const statusEl = document.getElementById('status');
-    if(!statusEl) return;
-    function onStatusChange(){
-        const status = statusEl.value;
-        const ownerFields = document.getElementById('ownerName').closest('.row');
-        const tenantFields = document.getElementById('tenantName').closest('.row');
-       if(status === 'owner') {
-            ownerFields.style.opacity = '1';
-            tenantFields.style.opacity = '0.5';
-            document.getElementById('tenantName').value = '';
-            document.getElementById('tenantContact').value = '';
-        } else if(status === 'tenant') {
-            ownerFields.style.opacity = '0.5';
-            tenantFields.style.opacity = '1';
-            document.getElementById('ownerName').value = '';
-            document.getElementById('ownerContact').value = '';
-        } else {
-            ownerFields.style.opacity = '0.5';
-            tenantFields.style.opacity = '0.5';
-            document.getElementById('ownerName').value = '';
-            document.getElementById('ownerContact').value = '';
-            document.getElementById('tenantName').value = '';
-            document.getElementById('tenantContact').value = '';
-        }
+  const statusEl = document.getElementById('status');
+  if(!statusEl) return;
+  function onStatusChange(){
+    const status = statusEl.value;
+    const ownerFields = document.getElementById('ownerName').closest('.row');
+    const tenantFields = document.getElementById('tenantName').closest('.row');
+    if(status === 'owner') {
+      ownerFields.style.opacity = '1';
+      tenantFields.style.opacity = '0.5';
+      document.getElementById('tenantName').value = '';
+      document.getElementById('tenantContact').value = '';
+    } else if(status === 'tenant') {
+      ownerFields.style.opacity = '0.5';
+      tenantFields.style.opacity = '1';
+      document.getElementById('ownerName').value = '';
+      document.getElementById('ownerContact').value = '';
+    } else {
+      ownerFields.style.opacity = '0.5';
+      tenantFields.style.opacity = '0.5';
+      document.getElementById('ownerName').value = '';
+      document.getElementById('ownerContact').value = '';
+      document.getElementById('tenantName').value = '';
+      document.getElementById('tenantContact').value = '';
     }
-    statusEl.addEventListener('change', onStatusChange);
-    onStatusChange();
+  }
+  statusEl.addEventListener('change', onStatusChange);
+  onStatusChange();
+
+  // Client-side check for duplicate flat number
+  const towerEl = document.getElementById('towerNumber');
+  const flatEl = document.getElementById('flatNumber');
+  const flatCheck = document.getElementById('flatCheck');
+  const submitBtn = document.querySelector('#addFlatForm button[type="submit"]');
+  if(!towerEl || !flatEl || !flatCheck) return;
+
+  async function check(){
+    const tower = towerEl.value;
+    const flat = flatEl.value.trim();
+    if(!tower || !flat) { flatCheck.style.display='none'; submitBtn.disabled=false; return; }
+    try{
+      const res = await fetch(`/checkFlat?towerNumber=${encodeURIComponent(tower)}&flatNumber=${encodeURIComponent(flat)}&excludeId=${encodeURIComponent('<%= flat._id %>')}`);
+      if(res.status===200){
+        const json = await res.json();
+        if(json.exists){ flatCheck.style.display='block'; submitBtn.disabled=true; } else { flatCheck.style.display='none'; submitBtn.disabled=false; }
+      }
+    }catch(e){ console.error(e); }
+  }
+  flatEl.addEventListener('blur', check);
+  towerEl.addEventListener('change', check);
 })();
 </script>
 

@@ -7,9 +7,9 @@
       <div class="card card-profile my-6">
         <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
           <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
-            Edit Profile
+            <i class="fa fa-edit"></i> Edit Profile
           </h2>
-          <form class="form-edit" action="/editProfile" method="POST">
+          <form id="editProfileForm" action="/editProfile" method="POST" style="margin-top:12px;">
             <div class=row style="margin: 1%;">
               <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b> First name :</b></div>
               <div class="col-sm-12 col-lg-12" style=" margin-top:4px;">
@@ -73,7 +73,7 @@
               <% } %>
             </div>
             <div style=" margin-top: 4%;">
-              <button type="submit" class="btn btn-primary btn-md  float-right" style="margin: 10px;">Save</button>
+              <button type="submit" class="btn btn-primary btn-md  float-right" style="margin: 10px;">Update Profile</button>
               <a href="/profile" class="btn btn-danger btn-md float-right" style="margin: 10px;">Cancel</a>
             </div>
           </form>

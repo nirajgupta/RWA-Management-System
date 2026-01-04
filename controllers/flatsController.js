@@ -4,16 +4,30 @@ exports.listFlats = async function (req, res) {
   if (req.isAuthenticated() && req.user.validation == 'approved') {
     try {
       const userSocietyName = req.user.societyName;
-      const flats = await flatModel.Flat.find({ societyName: userSocietyName }).sort({ towerNumber: 1, flatNumber: 1 });
+      const limitOptions = [10, 20, 50, 100];
+      let limit = parseInt(req.query.limit, 10) || 10;
+      if (!limitOptions.includes(limit)) limit = 10;
+      let page = parseInt(req.query.page, 10) || 1;
+      if (page < 1) page = 1;
 
-      // Group by tower
-      const towers = {};
-      flats.forEach(flat => {
-        if (!towers[flat.towerNumber]) towers[flat.towerNumber] = [];
-        towers[flat.towerNumber].push(flat);
+      const total = await flatModel.Flat.countDocuments({ societyName: userSocietyName });
+      const totalPages = Math.max(1, Math.ceil(total / limit));
+      if (page > totalPages) page = totalPages;
+
+      const flats = await flatModel.Flat.find({ societyName: userSocietyName })
+        .sort({ towerNumber: 1, flatNumber: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit);
+
+      res.render('flats', {
+        flats,
+        total,
+        page,
+        limit,
+        totalPages,
+        limitOptions,
+        isAdmin: req.user.isAdmin
       });
-
-      res.render('flats', { flats, towers, isAdmin: req.user.isAdmin });
     } catch (err) {
       console.error(err);
       res.status(500).send('Server error');
