@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+
+<div class="container">
+  <div class="row">
+    <div class="col-sm-12 col-md-9 col-lg-10 center" style="max-width: 800px; float: initial;">
+      <div class="card card-profile my-6">
+        <div class="card-body" style="padding:5%; margin:5% 0; padding-top:3%;">
+          <h2 style="background-color:rgb(51, 51, 51); padding:8px; color:white; text-align:center; border-radius:1rem; font-size: 20px;">
+            <i class="fa fa-history"></i> Tenant History
+          </h2>
+
+          <a href="/flats" class="btn btn-default" style="margin-top:10px;">
+            <i class="fa fa-arrow-left"></i> Back to Flats
+          </a>
+          <a href="/editFlat/<%= flat._id %>" class="btn btn-default" style="margin-top:10px; margin-left:8px;">
+            <i class="fa fa-edit"></i> Edit Flat
+          </a>
+
+          <div style="margin-top:16px;">
+            <h4>Flat: Tower <%= flat.towerNumber %> — <strong><%= flat.flatNumber %></strong></h4>
+            <p>Status: <strong><%= flat.status %></strong> | Owner: <%= flat.ownerName || '-' %></p>
+
+            <% if(!histories || histories.length === 0) { %>
+              <div class="alert alert-warning">No tenant history available for this flat.</div>
+            <% } else { %>
+              <div class="table-responsive">
+                <table class="table table-striped table-bordered">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Tenant Name</th>
+                      <th>Contact</th>
+                      <th>From</th>
+                      <th>To</th>
+                      <th>Changed By</th>
+                      <th>Recorded At</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% histories.forEach(function(h, idx){ %>
+                      <tr>
+                        <td><%= idx + 1 %></td>
+                        <td><%= h.tenantName %></td>
+                        <td><%= h.tenantContact || '-' %></td>
+                        <td><%= h.fromDate ? h.fromDate.toISOString().slice(0,10) : '-' %></td>
+                        <td><%= h.toDate ? h.toDate.toISOString().slice(0,10) : 'Present' %></td>
+                        <td><%= h.changedBy || '-' %></td>
+                        <td><%= h.createdAt ? h.createdAt.toISOString().slice(0,19).replace('T',' ') : '-' %></td>
+                      </tr>
+                    <% }); %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

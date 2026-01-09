@@ -97,6 +97,10 @@
                             <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
                                 <input type="tel" class="form-control" id="tenantContact" name="tenantContact" placeholder="Phone number" value="<%= formData ? formData.tenantContact : '' %>">
                             </div>
+                            <div class="col-sm-12 col-lg-12" style=" margin-top:6px;">
+                                <label for="tenantFrom"><b>Tenant From (start date)</b></label>
+                                <input type="date" class="form-control" id="tenantFrom" name="tenantFrom" value="<%= formData ? formData.tenantFrom : '' %>">
+                            </div>
 
                             <hr style="width:100%">
                             <div class="col-sm-12 col-lg-12" style=" margin-top:4%"> <b>Financial Information</b></div>
@@ -181,6 +185,21 @@
   }
   flatEl.addEventListener('blur', check);
   towerEl.addEventListener('change', check);
+
+  // Require tenant name and tenant from date when status is 'tenant'
+  const form = document.getElementById('addFlatForm');
+  form.addEventListener('submit', function(e){
+    const status = document.getElementById('status').value;
+    if(status === 'tenant'){
+      const tenantName = document.getElementById('tenantName').value.trim();
+      const tenantFrom = document.getElementById('tenantFrom').value;
+      if(!tenantName || !tenantFrom){
+        e.preventDefault();
+        alert('Please provide tenant name and tenant start date when status is Tenant.');
+        return false;
+      }
+    }
+  });
 })();
 </script>
 

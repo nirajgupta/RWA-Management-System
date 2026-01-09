@@ -1,5 +1,4 @@
 <%- include('partials/header') %>
-
 <% /* Ensure pagination variables are defined to avoid runtime errors when controller omits them */ %>
 <% if (typeof limitOptions === 'undefined') { var limitOptions = [10,20,50,100]; } %>
 <% if (typeof limit === 'undefined') { var limit = 10; } %>
@@ -102,6 +101,7 @@
                                         <th>Status</th>
                                         <th>Owner/Tenant</th>
                                         <th>Contact</th>
+                                        <th>History</th>
                                         <th><% if(isAdmin) { %>Actions<% } %></th>
                                     </tr>
                                     <tr class="table-filters">
@@ -114,6 +114,7 @@
                                         <th><input class="form-control input-sm" data-col="status" placeholder="Search Status"></th>
                                         <th><input class="form-control input-sm" data-col="owner" placeholder="Search Owner/Tenant"></th>
                                         <th><input class="form-control input-sm" data-col="contact" placeholder="Search Contact"></th>
+                                        <th></th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -153,6 +154,11 @@
                                                     -
                                                 <% } %>
                                             </td>
+                                            <td>
+                                                <a href="#" data-id="<%= flat._id %>" class="btn btn-xs btn-info history-btn">
+                                                    <i class="fa fa-history"></i> History
+                                                </a>
+                                            </td>
                                             <% if(isAdmin) { %>
                                                 <td>
                                                     <a href="/editFlat/<%= flat._id %>" class="btn btn-xs btn-warning">
@@ -164,7 +170,7 @@
                                                         </button>
                                                     </form>
                                                 </td>
-                                            <% } %>
+                                            <% } %> 
                                         </tr>
                                     <% }); %>
                                 </tbody>
@@ -213,6 +219,25 @@
     </div>
 </div>
 <% } %>
+
+<!-- Tenant History modal (dynamic content loaded via AJAX) -->
+<div class="modal fade" id="tenantHistoryModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Tenant History</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Filled dynamically -->
+        <div id="tenantHistoryModalBody">Loading...</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Import progress modal (shown during admin CSV upload/import) -->
 <div class="modal fade" id="importProgressModal" tabindex="-1" role="dialog">
@@ -319,6 +344,7 @@ function changeLimit(limit){
     xhr.send(fd);
   });
 })();
+</script>
 
 <script>
 // Pagination size handler already present above; add table search/filter logic
@@ -329,8 +355,9 @@ function changeLimit(limit){
   const filterRow = table.querySelector('thead tr.table-filters');
   const inputs = filterRow ? Array.from(filterRow.querySelectorAll('input')) : [];
 
-  function normalize(text){ return (text||'').toString().toLowerCase(); }
-
+  function normalize(text){ 
+    return (text||'').toString().toLowerCase(); 
+  }
   if(inputs.length){
     inputs.forEach((input, colIndex) => {
       input.addEventListener('input', function(){
@@ -375,6 +402,38 @@ function changeLimit(limit){
       });
     });
   }
+
+  // History modal handler
+  document.querySelectorAll('.history-btn').forEach(function(btn){
+    btn.addEventListener('click', async function(e){
+      e.preventDefault();
+      const id = this.getAttribute('data-id');
+      const modalBody = document.getElementById('tenantHistoryModalBody');
+      modalBody.innerHTML = 'Loading...';
+      $('#tenantHistoryModal').modal('show');
+      try{
+        const res = await fetch('/flatHistoryPartial/' + encodeURIComponent(id));
+        if(res.status === 200){
+          const html = await res.text();
+          modalBody.innerHTML = html;
+        } else if(res.status === 404){
+          modalBody.innerHTML = '<div class="alert alert-warning">No history found for this flat.</div>';
+        } else {
+          modalBody.innerHTML = '<div class="alert alert-danger">Failed to load history.</div>';
+        }
+      }catch(err){
+        console.error(err);
+        modalBody.innerHTML = '<div class="alert alert-danger">Error while loading history.</div>';
+      }
+    });
+  });
+})();
+
+// Show toast from query parameter 'notice' if present
+(function(){
+  const params = new URLSearchParams(window.location.search);
+  const notice = params.get('notice');
+  if(notice && typeof showToast === 'function') showToast('success', notice);
 })();
 </script>
 

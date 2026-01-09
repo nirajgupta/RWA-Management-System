@@ -40,7 +40,15 @@
         </div>
       </div>
       <div class="row">
-        <div class="col-md-4 zoom" onclick="location.href='/helpdesk'">
+        <div class="col-md-3 zoom" id="tenantHistoryBlock" style="cursor:pointer;" onclick="location.href='/tenantHistories'">
+          <div class="thumbnail">
+          <img src="images/notice.jpg" alt="tenant history" style="height: 200px;">
+          <div class="caption">
+            <center><h3>Tenant History</h3></center>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3 zoom" onclick="location.href='/helpdesk'">
           <div class="thumbnail">
           <img src="images/helpdesk.jpg" alt="helpdesk" style="height: 200px;">
           <div class="caption">
@@ -48,7 +56,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-4 zoom" onclick="location.href='/contacts'">
+        <div class="col-md-3 zoom" onclick="location.href='/contacts'">
           <div class="thumbnail">
           <img src="images/contact.jpg" alt="Emergency no's" style="height: 200px;">
           <div class="caption">
@@ -56,7 +64,7 @@
             </div>
           </div>
         </div>
-        <div class="col-md-4 zoom" onclick="location.href='/profile'">
+        <div class="col-md-3 zoom" onclick="location.href='/profile'">
           <div class="thumbnail">
           <img src="images/profile.jpg" alt="profile" style="height: 200px;">
           <div class="caption">
@@ -68,5 +76,26 @@
     </div>
   </div>
 </div>
+
+<!-- Tenant History management modal -->
+<div class="modal fade" id="tenantHistoryManagementModal" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h4 class="modal-title">Tenant History</h4>
+        <button type="button" class="close" data-dismiss="modal">&times;</button>
+      </div>
+      <div class="modal-body" id="tenantHistoryManagementBody">Loading...</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tenant History tile now navigates to the full management page
+// No modal popups for tenant history from Home — clicking the block opens /tenantHistories
+</script>
 
 <%- include('partials/footer') %>

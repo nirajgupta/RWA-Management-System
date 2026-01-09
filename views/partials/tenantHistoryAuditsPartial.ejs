@@ -1,0 +1,39 @@
+<div>
+  <% if(!audits || audits.length === 0) { %>
+    <div class="alert alert-warning">No audit records available for this flat.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Action</th>
+            <th>Performed By</th>
+            <th>At</th>
+            <th>Summary</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% audits.forEach(function(a, idx){ %>
+            <tr>
+              <td><%= idx + 1 %></td>
+              <td><%= a.action %></td>
+              <td><%= a.performedBy || '-' %></td>
+              <td><%= a.createdAt ? a.createdAt.toISOString().slice(0,19).replace('T',' ') : '-' %></td>
+              <td>
+                <% try{ %>
+                  <% const p = a.payload || {}; %>
+                  <strong><%= p.tenantName || (p.after && p.after.tenantName) || (p.before && p.before.tenantName) || '-' %></strong>
+                  &nbsp;From: <%= p.fromDate ? new Date(p.fromDate).toISOString().slice(0,10) : ((p.after && p.after.fromDate) ? new Date(p.after.fromDate).toISOString().slice(0,10) : ((p.before && p.before.fromDate) ? new Date(p.before.fromDate).toISOString().slice(0,10) : '-')) %>
+                  &nbsp;To: <%= p.toDate ? new Date(p.toDate).toISOString().slice(0,10) : ((p.after && p.after.toDate) ? new Date(p.after.toDate).toISOString().slice(0,10) : ((p.before && p.before.toDate) ? new Date(p.before.toDate).toISOString().slice(0,10) : 'Present')) %>
+                <% } catch(e) { %>
+                  <pre><%= JSON.stringify(a.payload) %></pre>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

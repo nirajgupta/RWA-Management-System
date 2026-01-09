@@ -1,0 +1,119 @@
+<div>
+  <div class="d-flex justify-content-between align-items-center" style="margin-bottom:8px;">
+    <h5 style="margin:0;">Showing <strong><%= histories ? histories.length : 0 %></strong> recent entries</h5>
+    <% if(typeof isAdmin !== 'undefined' && isAdmin){ %>
+      <label style="margin:0; font-weight:normal; cursor:pointer;">
+        <input type="checkbox" id="showDeletedRecentToggle" <%= showDeleted ? 'checked' : '' %> /> <small>Show deleted</small>
+      </label>
+    <% } %>
+  </div>
+  <% if(!histories || histories.length === 0) { %>
+    <div class="alert alert-warning">No tenant history records available.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Tower</th>
+            <th>Flat</th>
+            <th>Tenant</th>
+            <th>From</th>
+            <th>To</th>
+            <th>Changed By</th>
+            <th>Recorded At</th>
+            <% if(showDeleted){ %>
+              <th>Deleted By / At</th>
+            <% } %>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% histories.forEach(function(h, idx){ %>
+            <tr data-id="<%= h._id %>">
+              <td><%= idx + 1 %></td>
+              <td><%= h.towerNumber %></td>
+              <td><%= h.flatNumber %></td>
+              <td><%= h.tenantName %></td>
+              <td><%= h.fromDate ? h.fromDate.toISOString().slice(0,10) : '-' %></td>
+              <td><%= h.toDate ? h.toDate.toISOString().slice(0,10) : 'Present' %></td>
+              <td><%= h.changedBy || '-' %></td>
+              <td><%= h.createdAt ? h.createdAt.toISOString().slice(0,19).replace('T',' ') : '-' %></td>
+              <% if(showDeleted){ %>
+                <td><%= h.deletedBy || '-' %> / <%= h.deletedAt ? (new Date(h.deletedAt)).toISOString().slice(0,19).replace('T',' ') : '-' %></td>
+              <% } %>
+              <td>
+                <a href="#" class="btn btn-xs btn-default open-flat" data-tower="<%= h.towerNumber %>" data-flat="<%= h.flatNumber %>">Open</a>
+                <a href="#" class="btn btn-xs btn-default view-audit" data-tower="<%= h.towerNumber %>" data-flat="<%= h.flatNumber %>">Audit</a>
+                <% if(isAdmin) { %>
+                  <% if(showDeleted){ %>
+                    <a href="#" class="btn btn-xs btn-success restore-history" data-id="<%= h._id %>">Restore</a>
+                  <% } else { %>
+                    <a href="#" class="btn btn-xs btn-warning edit-history" data-id="<%= h._id %>">Edit</a>
+                    <a href="#" class="btn btn-xs btn-danger delete-history" data-id="<%= h._id %>">Delete</a>
+                  <% } %>
+                <% } %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script>
+// Attach handlers for view-audit buttons inside this partial when loaded in modal
+document.querySelectorAll('.view-audit').forEach(function(btn){
+  btn.addEventListener('click', async function(e){
+    e.preventDefault();
+    const tower = this.getAttribute('data-tower');
+    const flat = this.getAttribute('data-flat');
+    const modalBody = document.getElementById('tenantHistoryManagementBody') || document.getElementById('tenantHistoryModalBody');
+    if(modalBody){
+      modalBody.innerHTML = 'Loading audits...';
+      try{
+        const r = await fetch('/tenantHistoryAudits/' + encodeURIComponent(tower) + '/' + encodeURIComponent(flat));
+        if(r.status === 200) modalBody.innerHTML = await r.text(); else modalBody.innerHTML = '<div class="alert alert-danger">Failed to load audits.</div>';
+      }catch(err){ console.error(err); modalBody.innerHTML = '<div class="alert alert-danger">Error loading audits.</div>'; }
+    } else {
+      // fallback: navigate to recent histories page with filter
+      window.location.href = '/tenantHistories?filterTower=' + encodeURIComponent(tower) + '&filterFlat=' + encodeURIComponent(flat);
+    }
+  });
+
+  // Show deleted toggle for recent list and restore handler
+  (function(){
+    const toggle = document.getElementById('showDeletedRecentToggle');
+    if(toggle){
+      toggle.addEventListener('change', async function(){
+        const modalBody = document.getElementById('tenantHistoryManagementBody') || document.getElementById('tenantHistoryModalBody');
+        if(!modalBody) return;
+        modalBody.innerHTML = 'Loading...';
+        try{
+          const r = await fetch('/tenantHistoriesPartial' + (this.checked ? '?deleted=1' : ''));
+          if(r.status === 200) modalBody.innerHTML = await r.text(); else modalBody.innerHTML = '<div class="alert alert-danger">Failed to load histories.</div>';
+        }catch(err){ console.error(err); modalBody.innerHTML = '<div class="alert alert-danger">Error loading histories.</div>'; }
+      });
+    }
+
+    document.querySelectorAll('.restore-history').forEach(function(btn){
+      btn.addEventListener('click', async function(e){
+        e.preventDefault();
+        if(!confirm('Restore this history entry?')) return;
+        const id = this.getAttribute('data-id');
+        try{
+          const res = await fetch('/tenantHistory/restore/' + encodeURIComponent(id), { method: 'POST' });
+          const json = await res.json();
+          if(json.success){
+            if(typeof showToast === 'function') showToast('success', json.message || 'Restored');
+            const modalBody = document.getElementById('tenantHistoryManagementBody') || document.getElementById('tenantHistoryModalBody');
+            if(modalBody){ modalBody.innerHTML = 'Loading...'; const r = await fetch('/tenantHistoriesPartial' + (document.getElementById('showDeletedRecentToggle') && document.getElementById('showDeletedRecentToggle').checked ? '?deleted=1':'') ); if(r.status===200) modalBody.innerHTML = await r.text(); }
+          } else {
+            if(typeof showToast === 'function') showToast('error', json.error || 'Failed to restore');
+          }
+        }catch(err){ console.error(err); if(typeof showToast === 'function') showToast('error','Error restoring'); }
+      });
+    });
+  })();
+</script>

@@ -1,0 +1,75 @@
+<div>
+  <form id="editTenantHistoryForm">
+    <div class="form-group">
+      <label>Tenant Name</label>
+      <input type="text" name="tenantName" class="form-control" value="<%= hist.tenantName %>" required>
+    </div>
+    <div class="form-group">
+      <label>Tenant Contact</label>
+      <input type="text" name="tenantContact" class="form-control" value="<%= hist.tenantContact %>">
+    </div>
+    <div class="form-group">
+      <label>From Date</label>
+      <input type="date" name="fromDate" class="form-control" value="<%= hist.fromDate ? hist.fromDate.toISOString().slice(0,10) : '' %>">
+    </div>
+    <div class="form-group">
+      <label>To Date (leave blank for Present)</label>
+      <input type="date" name="toDate" class="form-control" value="<%= hist.toDate ? hist.toDate.toISOString().slice(0,10) : '' %>">
+    </div>
+    <div class="form-group">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <button type="button" class="btn btn-default" id="cancelEdit">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('editTenantHistoryForm');
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const data = new FormData(form);
+    try{
+      const res = await fetch('/tenantHistory/edit/<%= hist._id %>', {
+        method: 'POST',
+        body: data
+      });
+      const json = await res.json();
+      if(json.success){
+        // Refresh the listing in the parent modal
+        const modalBody = document.getElementById('tenantHistoryModalBody');
+        modalBody.innerHTML = 'Loading...';
+        const r = await fetch('/tenantHistoriesPartial');
+        const html = await r.text();
+        modalBody.innerHTML = html;
+        if(typeof showToast === 'function') showToast('success', json.message || 'History updated');
+      } else {
+        if(typeof showToast === 'function') showToast('error', json.error || 'Update failed'); else alert('Update failed');
+      }
+    }catch(err){ console.error(err); alert('Error saving'); }
+  });
+  document.getElementById('cancelEdit').addEventListener('click', async function(){
+    const modalBody = document.getElementById('tenantHistoryModalBody');
+    modalBody.innerHTML = 'Loading...';
+    const r = await fetch('/tenantHistoriesPartial');
+    const html = await r.text();
+    modalBody.innerHTML = html;
+  });
+})();
+</script>
+
+<script>
+// Helper to request and display audits for the flat in the existing modal container
+async function loadAuditsForFlat(tower, flat){
+  const modalBody = document.getElementById('tenantHistoryModalBody');
+  modalBody.innerHTML = 'Loading audits...';
+  try{
+    const r = await fetch('/tenantHistoryAudits/' + encodeURIComponent(tower) + '/' + encodeURIComponent(flat));
+    if(r.status === 200){
+      modalBody.innerHTML = await r.text();
+    } else {
+      modalBody.innerHTML = '<div class="alert alert-danger">Failed to load audits.</div>';
+    }
+  }catch(err){ console.error(err); modalBody.innerHTML = '<div class="alert alert-danger">Error loading audits.</div>'; }
+}
+</script>

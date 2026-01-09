@@ -33,7 +33,35 @@
         return this.href == url;
       }).parent().addClass('active');
     });
-  </script> 
+
+    // Simple toast implementation
+    (function(){
+      if(!document.getElementById('toastContainer')){
+        const container = document.createElement('div');
+        container.id = 'toastContainer';
+        container.style.position = 'fixed';
+        container.style.top = '20px';
+        container.style.right = '20px';
+        container.style.zIndex = 1060;
+        document.body.appendChild(container);
+      }
+
+      window.showToast = function(type, message, timeout=4000){
+        const c = document.getElementById('toastContainer');
+        if(!c) return;
+        const el = document.createElement('div');
+        const cls = 'alert ' + (type === 'success' ? 'alert-success' : type === 'error' ? 'alert-danger' : type === 'warning' ? 'alert-warning' : 'alert-info');
+        el.className = cls;
+        el.style.minWidth = '200px';
+        el.style.marginTop = '8px';
+        el.innerHTML = message;
+        c.appendChild(el);
+        setTimeout(()=>{
+          $(el).fadeOut(300, function(){ el.parentNode.removeChild(el); });
+        }, timeout);
+      };
+    })();
+  </script>
 </body>
 
 </html>  
